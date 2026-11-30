@@ -11,14 +11,14 @@ const config: Config = {
     v4: true,
   },
 
-  // Docs publish to the ORG repo's GitHub Pages (andrelair-platform/retrieva). GitHub Pages
-  // paths are case-sensitive: the repo serves at /retrieva/ (lowercase), so baseUrl must match
-  // exactly — the old '/Retrieva/' (capital) + andreliar.github.io host 404'd every asset/link.
-  url: 'https://andrelair-platform.github.io',
-  baseUrl: '/retrieva/',
+  // Docs publish to the retrieva-app org repo's GitHub Pages (retrieva-app/documentation).
+  // GitHub Pages paths are case-sensitive: the repo serves at /documentation/, so baseUrl
+  // must match exactly.
+  url: 'https://retrieva-app.github.io',
+  baseUrl: '/documentation/',
 
-  organizationName: 'andrelair-platform',
-  projectName: 'retrieva',
+  organizationName: 'retrieva-app',
+  projectName: 'documentation',
   trailingSlash: false,
   deploymentBranch: 'gh-pages',
 
@@ -77,7 +77,7 @@ const config: Config = {
           label: 'API Reference',
         },
         {
-          href: 'https://github.com/AndreLiar/Retrieva',
+          href: 'https://github.com/retrieva-app/documentation',
           label: 'GitHub',
           position: 'right',
         },
