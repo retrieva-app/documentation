@@ -77,6 +77,11 @@ const config: Config = {
           label: 'API Reference',
         },
         {
+          to: '/openwiki',
+          label: 'OpenWiki',
+          position: 'left',
+        },
+        {
           href: 'https://github.com/retrieva-app/documentation',
           label: 'GitHub',
           position: 'right',

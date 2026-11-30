@@ -6,6 +6,7 @@ const sidebars: SidebarsConfig = {
     'who-its-for',
     'product-principles',
     'getting-started',
+    'openwiki',
     {
       type: 'category',
       label: 'Strategy & Positioning',
