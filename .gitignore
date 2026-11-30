@@ -1,0 +1,19 @@
+# Secrets — NEVER commit. The LLM key lives here locally only.
+.env
+claudekey.md
+*.enc
+
+# OS
+.DS_Store
+.playwright-mcp/
+
+# Node / Docusaurus build artifacts (documentation/)
+node_modules/
+build/
+.docusaurus/
+
+# Nested independent git repos — each is versioned in its OWN repo, not here.
+# retrieva-app only versions the shared documentation/ + workspace glue.
+/retrieva/
+/retrieva-backend/
+/retrieva-assessment-crew/

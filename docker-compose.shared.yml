@@ -1,0 +1,152 @@
+# =============================================================================
+# Retrieva — compose « mode PARTAGÉ » (usage perso, STANDALONE, utilise shared-infra)
+# =============================================================================
+#   # mode PARTAGÉ (perso) — shared-infra doit tourner (make infra-up).
+#   # Lancé via le Makefile du shared-infra :  make retrieva-up
+#   #   (= docker compose --env-file ../shared-infra/.env -f docker-compose.shared.yml up -d)
+#   # mode JURY (autonome, INCHANGÉ) :  docker compose up
+#
+# STANDALONE (pas un override) → aucune ambiguïté merge/depends_on/profiles.
+# Ne définit QUE les apps ; postgres/qdrant/redis/litellm = ceux de shared-infra
+# (mêmes noms de service, résolus sur le réseau externe shared-infra-net).
+# Les creds (${LITELLM_MASTER_KEY}, ${RESEND_*}, ${R2_*}) viennent de --env-file ../shared-infra/.env.
+# =============================================================================
+
+x-logging: &default-logging
+  driver: "json-file"
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  frontend:
+    build:
+      context: ./retrieva/frontend
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=http://localhost:3007/api/v1
+        - NEXT_PUBLIC_WS_URL=http://localhost:3007
+        - NEXT_PUBLIC_APP_NAME=Retrieva
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+    labels:
+      - traefik.enable=true
+      - "traefik.http.routers.retrieva.rule=Host(`retrieva.localhost`)"
+      - "traefik.http.services.retrieva.loadbalancer.server.port=3000"
+    mem_limit: 512m
+    logging: *default-logging
+    networks: [shared-infra-net]
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./retrieva-backend
+      dockerfile: Dockerfile
+    image: retrieva-backend:local
+    ports:
+      - "3007:3007"
+    environment: &backend-env
+      - NODE_ENV=development
+      - DOCKER_ENV=true
+      - PORT=3007
+      # data-engines partagés (mêmes noms de service que la base ; creds = l'init shared-infra)
+      - DATABASE_URL=postgres://retrieva:retrieva@postgres:5432/retrieva
+      - REDIS_URL=redis://redis:6379
+      - QDRANT_URL=http://qdrant:6333
+      - QDRANT_COLLECTION_NAME=retrieva_documents
+      # chat → gateway LiteLLM partagé (alias)
+      - LITELLM_BASE_URL=http://litellm:4000
+      - LITELLM_API_KEY=${LITELLM_MASTER_KEY}
+      - LLM_MODEL=tier-standard
+      # embeddings → gateway LiteLLM (OpenAI-compatible /v1/embeddings, modèle azure text-embedding-3-small, dim 1536).
+      # config/embeddings.ts lit la var spécifique EMBEDDING_OPENAI_BASE_URL (/v1 optionnel) + EMBEDDING_OPENAI_API_KEY.
+      - EMBEDDING_PROVIDER=openai
+      - EMBEDDING_OPENAI_BASE_URL=http://litellm:4000/v1
+      - EMBEDDING_OPENAI_API_KEY=${LITELLM_MASTER_KEY}
+      - EMBEDDING_MODEL=embed
+      # EMBEDDING_MODEL est un ALIAS LiteLLM → getVectorSize ne peut pas déduire la dim. On la fixe
+      # explicitement (azure text-embedding-3-small = 1536) pour que la collection Qdrant par arrangement
+      # (ingestion RTV-34) matche les vecteurs réels, sinon l'upsert échoue en dim-mismatch.
+      - EMBEDDING_VECTOR_SIZE=1536
+      # Ingestion de preuves (RTV-34) : OCR/layout via Indra (shared-infra, profil `ingest`, CPU-only, in-perimeter).
+      # Remplace le chemin markitdown/Docling in-cluster (ns `ai` disparu). PDF/scans/images → Markdown.
+      # Si Indra est down (service opt-in), documentConversion retombe sur le parse local (pdf-parse) — dégradé mais pas bloquant.
+      - INDRA_URL=http://indra:8000
+      # observabilité app → collecteur shared-infra (:4318) → Grafana Cloud (isolation project=retrieva)
+      # inerte en mode jury (otel.js est gated sur OTEL_EXPORTER_OTLP_ENDPOINT)
+      - OTEL_SERVICE_NAME=retrieva-backend
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+      - OTEL_RESOURCE_ATTRIBUTES=project=retrieva,deployment.environment=local
+      # Langfuse SDK backend (DISTINCT du callback gateway) : prompt management + traces app.
+      # Sans ces creds, langfuseEnabled=false → prompts en fallback Git, rien de géré dans Langfuse.
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+      - LANGFUSE_BASE_URL=${LANGFUSE_BASE_URL}
+      - LANGFUSE_TRACING_ENVIRONMENT=local
+      - LANGFUSE_PROMPT_LABEL=latest        # dev tire le label `latest` ; prod relabelliserait `production`
+      # services cloud directs (depuis ../shared-infra/.env via --env-file)
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - EMAIL_FROM=${EMAIL_FROM:-noreply@devandre.sbs}
+      - R2_ACCOUNT_ID=${R2_ACCOUNT_ID:-}
+      - R2_ACCESS_KEY_ID=${R2_ACCESS_KEY_ID:-}
+      - R2_SECRET_ACCESS_KEY=${R2_SECRET_ACCESS_KEY:-}
+      - R2_ENDPOINT=${R2_ENDPOINT:-}
+      # R2 as the object-storage backend for evidence source documents (config/storage.ts prefers R2).
+      - R2_BUCKET=${R2_BUCKET:-}
+      - R2_REGION=${R2_REGION:-auto}
+      # A2A vers le crew
+      - CREW_A2A_ENABLED=true
+      - CREW_A2A_URL=http://crew:8080
+      # dev secrets (local only)
+      - JWT_ACCESS_SECRET=dev_access_secret_change_me_min_32_chars_0001
+      - JWT_REFRESH_SECRET=dev_refresh_secret_change_me_min_32_chars_01
+      - ENCRYPTION_KEY=0000000000000000000000000000000000000000000000000000000000abcdef
+      - FRONTEND_URL=http://retrieva.localhost
+      - ALLOWED_ORIGINS=http://retrieva.localhost,http://localhost:3000
+    labels:
+      - traefik.enable=true
+      - "traefik.http.routers.retrieva-api.rule=Host(`api.retrieva.localhost`)"
+      - "traefik.http.services.retrieva-api.loadbalancer.server.port=3007"
+    mem_limit: 512m
+    logging: *default-logging
+    networks: [shared-infra-net]
+    restart: unless-stopped
+
+  crew:
+    build:
+      context: ./retrieva-assessment-crew
+      dockerfile: Dockerfile
+    image: retrieva-assessment-crew:local
+    environment:
+      - PORT=8080
+      - HOST=0.0.0.0
+      - A2A_PUBLIC_URL=http://crew:8080
+      - LITELLM_BASE_URL=http://litellm:4000
+      - LITELLM_API_KEY=${LITELLM_MASTER_KEY}
+      - LITELLM_MODEL=openai/tier-standard    # provider openai + base_url=litellm → alias résolu au gateway
+      # Langfuse SDK (crew's own client) : prompt management (task-description prompts) + agent-span tracing.
+      - LANGFUSE_HOST=${LANGFUSE_HOST}
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+      - LANGFUSE_PROMPT_LABEL=latest          # dev tire le label `latest` ; prod relabelliserait `production`
+    mem_limit: 512m
+    logging: *default-logging
+    networks: [shared-infra-net]
+    restart: unless-stopped
+
+  # BullMQ worker tier (F5) — processes the async jobs the web process only ENQUEUES: the
+  # register-completeness audit, evidence-staleness reminders, etc. Without it those sit `queued`
+  # forever. Reuses the backend image + its exact env (YAML alias); no ports (not an HTTP service).
+  worker:
+    image: retrieva-backend:local
+    command: ["npm", "run", "workers"]
+    environment: *backend-env
+    mem_limit: 512m
+    logging: *default-logging
+    networks: [shared-infra-net]
+    restart: unless-stopped
+
+networks:
+  shared-infra-net:
+    external: true

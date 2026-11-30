@@ -1,0 +1,321 @@
+# =============================================================================
+# Docker Compose — Retrieva FULL local stack (retrieva-app root)
+# =============================================================================
+# Lives at the retrieva-app root so it orchestrates all THREE sibling repos:
+#   ./retrieva/               -> frontend (Next.js) + docs
+#   ./retrieva-backend/       -> Express 5 / Drizzle API + A2A supervisor (crew client)
+#   ./retrieva-assessment-crew/ -> Python/CrewAI A2A assessment crew (DORA skill)
+#
+# LLM = Anthropic (Claude), via the key in ./.env  (ANTHROPIC_API_KEY=sk-ant-...).
+#   - backend : OpenAI-compatible client -> Anthropic's OpenAI-compat endpoint
+#               (https://api.anthropic.com -> llmProvider.ts normalises to /v1).
+#   - crew    : CrewAI/LiteLLM -> native `anthropic/<model>` routing with the key.
+#   Embeddings stay LOCAL/keyless on the Ollama bge-m3 sidecar (Anthropic has no embeddings API).
+#
+# The .env is loaded automatically by Compose (same dir) for the ${VAR} overrides below
+# and injected into the containers at startup.
+#
+# Usage (from THIS directory):
+#   docker compose up            # foreground (first run pulls the embedding model)
+#   docker compose up -d         # detached
+#   docker compose logs -f backend crew
+#   docker compose down -v       # stop + wipe volumes
+# =============================================================================
+
+services:
+  # ===========================================================================
+  # Frontend (Next.js) — opened by the reviewer at http://localhost:3000
+  # ===========================================================================
+  frontend:
+    build:
+      context: ./retrieva/frontend
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=http://localhost:3007/api/v1
+        - NEXT_PUBLIC_WS_URL=http://localhost:3007
+        - NEXT_PUBLIC_APP_NAME=Retrieva
+    container_name: rag-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - rag-network
+    restart: unless-stopped
+
+  # ===========================================================================
+  # Backend (Express 5) — built from ./retrieva-backend.
+  # Applies Drizzle migrations + seeds the default template automatically on boot.
+  # ===========================================================================
+  backend:
+    build:
+      context: ./retrieva-backend
+      dockerfile: Dockerfile
+    image: retrieva-backend:local
+    container_name: rag-backend
+    ports:
+      - "3007:3007"
+    environment:
+      - NODE_ENV=development
+      - DOCKER_ENV=true
+      - PORT=3007
+      - DATABASE_URL=postgres://retrieva:retrieva@postgres:5432/retrieva
+      - REDIS_URL=redis://redis:6379
+      - QDRANT_URL=http://qdrant:6333
+      - QDRANT_COLLECTION_NAME=documents
+      # --- LLM (chat/copilot) = Anthropic via its OpenAI-compatible endpoint. ---
+      # llmProvider.ts normalises the base URL to end in /v1, so give it the host only.
+      # Override the model in ./.env (LLM_MODEL=claude-3-5-sonnet-20241022 for higher quality).
+      - LITELLM_BASE_URL=https://api.anthropic.com
+      - LITELLM_API_KEY=${ANTHROPIC_API_KEY}
+      - LLM_MODEL=${LLM_MODEL:-claude-3-5-haiku-20241022}
+      # --- Embeddings: local Ollama bge-m3 (1024-dim, keyless) — Anthropic has none ---
+      - EMBEDDING_PROVIDER=ollama
+      - EMBEDDING_OLLAMA_BASE_URL=http://ollama:11434
+      - EMBEDDING_MODEL=bge-m3:latest
+      # --- A2A link to the assessment crew ---
+      - CREW_A2A_ENABLED=true
+      - CREW_A2A_URL=http://crew:8080
+      # --- Dev-only secrets (LOCAL run only — NEVER use in production) ---
+      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET:-dev_access_secret_change_me_min_32_chars_0001}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-dev_refresh_secret_change_me_min_32_chars_01}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000abcdef}
+      - FRONTEND_URL=http://localhost:3000
+      - ALLOWED_ORIGINS=http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+      ollama-pull:
+        condition: service_completed_successfully
+      crew:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3007/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - rag-network
+    restart: unless-stopped
+
+  # ===========================================================================
+  # Assessment crew (Python / CrewAI, A2A server on :8080) — ./retrieva-assessment-crew.
+  # LLM via CrewAI/LiteLLM native anthropic/ routing (the key, no base_url).
+  # ===========================================================================
+  crew:
+    build:
+      context: ./retrieva-assessment-crew
+      dockerfile: Dockerfile
+    image: retrieva-assessment-crew:local
+    container_name: rag-crew
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - HOST=0.0.0.0
+      - A2A_PUBLIC_URL=http://crew:8080
+      # LiteLLM native Anthropic routing — prefix the model with anthropic/ and give the key,
+      # leave LITELLM_BASE_URL UNSET so LiteLLM hits Anthropic's native API.
+      - LITELLM_MODEL=${CREW_LLM_MODEL:-anthropic/claude-3-5-haiku-20241022}
+      - LITELLM_API_KEY=${ANTHROPIC_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket,sys; s=socket.create_connection(('127.0.0.1',8080),3); s.close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - rag-network
+    restart: unless-stopped
+
+  # ===========================================================================
+  # Seed (one-shot): loads the DORA knowledge base + control library, then exits.
+  # ===========================================================================
+  seed:
+    image: retrieva-backend:local
+    container_name: rag-seed
+    depends_on:
+      backend:
+        condition: service_healthy
+      ollama-pull:
+        condition: service_completed_successfully
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgres://retrieva:retrieva@postgres:5432/retrieva
+      - QDRANT_URL=http://qdrant:6333
+      - QDRANT_COLLECTION_NAME=documents
+      - EMBEDDING_PROVIDER=ollama
+      - EMBEDDING_OLLAMA_BASE_URL=http://ollama:11434
+      - EMBEDDING_MODEL=bge-m3:latest
+    entrypoint: ["/bin/sh", "-c", "npm run seed:compliance && npm run seed:controls"]
+    restart: "no"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - rag-network
+
+  # ===========================================================================
+  # PostgreSQL (Drizzle ORM — reads DATABASE_URL)
+  # ===========================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: rag-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=retrieva
+      - POSTGRES_PASSWORD=retrieva
+      - POSTGRES_DB=retrieva
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U retrieva -d retrieva"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - rag-network
+    restart: unless-stopped
+
+  # ===========================================================================
+  # Redis (Caching & BullMQ)
+  # ===========================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: rag-redis
+    ports:
+      - "6378:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - rag-network
+    restart: unless-stopped
+
+  # ===========================================================================
+  # Qdrant (Vector store)
+  # ===========================================================================
+  qdrant:
+    image: qdrant/qdrant:v1.13.2
+    container_name: rag-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    environment:
+      - QDRANT__SERVICE__GRPC_PORT=6334
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':>/dev/tcp/0.0.0.0/6333' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - rag-network
+    restart: unless-stopped
+
+  # ===========================================================================
+  # Ollama — serves ONLY the bge-m3 embeddings now (chat moved to Anthropic)
+  # ===========================================================================
+  ollama:
+    image: ollama/ollama:latest
+    container_name: rag-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - rag-network
+    restart: unless-stopped
+
+  # One-shot: pull ONLY the embedding model (chat is Anthropic now), then exit.
+  # First run downloads ~1.2 GB (bge-m3); subsequent runs are a fast no-op (cached volume).
+  ollama-pull:
+    image: ollama/ollama:latest
+    container_name: rag-ollama-pull
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "ollama pull bge-m3:latest"]
+    restart: "no"
+    networks:
+      - rag-network
+
+# =============================================================================
+networks:
+  rag-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  qdrant_data:
+  ollama_data:
