@@ -142,6 +142,11 @@ services:
     image: retrieva-backend:local
     command: ["npm", "run", "workers"]
     environment: *backend-env
+    # The backend image bakes an HTTP healthcheck (GET :3007/health); the worker serves no HTTP, so that
+    # probe always fails → a false "unhealthy". Disable it — liveness here is "the BullMQ consumer is up",
+    # which `restart: unless-stopped` already covers.
+    healthcheck:
+      disable: true
     mem_limit: 512m
     logging: *default-logging
     networks: [shared-infra-net]
