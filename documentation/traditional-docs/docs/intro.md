@@ -5,12 +5,25 @@ slug: /
 
 # Retrieva — DORA Third-Party Risk Management Platform
 
-Welcome to the **Retrieva** documentation. Retrieva is a DORA third-party ICT risk-management platform
-for financial entities. Its spine is an **agentic, human-gated assessment workflow running over a live
-Register of Information** — AI drafts the analysis, a human decides, and every decision lands in an
-auditable register. It covers the DORA third-party lifecycle end to end: building the register of
-contractual arrangements, assessing providers against the regulation, surfacing concentration and
-nth-party risk, tracking remediation, and exporting the EBA templates.
+**Retrieva** turns the ICT contracts and vendor evidence a financial entity already holds into an
+audit-ready **Register of Information** and defensible DORA gap analysis — **without ever connecting into
+your systems**. Its spine is an **agentic, human-gated assessment workflow over a live Register of
+Information**: AI drafts the analysis, a human decides, and every decision lands in an auditable register.
+It covers the DORA third-party lifecycle end to end — building the register of contractual arrangements,
+assessing providers against the regulation, surfacing concentration and nth-party risk, tracking
+remediation, and exporting the EBA templates.
+
+## Wherever you are in the DORA lifecycle
+
+Retrieva meets three jobs-to-be-done, over the **same arrangement graph** — you bring the contracts and
+evidence you hold (it never connects into your systems), the agents draft, your risk officer signs off:
+
+- **A · New provider (pre-contract)** — drop in the draft ICT contract; Retrieva gap-checks it against the
+  Article 30 clauses, runs vendor due diligence, and gives a **go/no-go before you sign**.
+- **B · Existing estate (post-contract)** — bulk-import your vendors and assess each against DORA from the
+  evidence you have; the **Register of Information and the concentration map fall out of the graph**.
+- **C · Ongoing & exit** — continuous CTPP surveillance, **automatic reassessment on a material change**,
+  and a tested **exit blueprint** for every critical-or-important provider.
 
 ## What Retrieva does
 
@@ -57,7 +70,7 @@ and risk teams:
 supervisor** (`intake → human gate → gap analysis via a CrewAI crew over A2A → findings`, resumable via
 a Postgres checkpointer, traced in Langfuse) → a human decides in the **decision inbox / approval
 center** (separation-of-duties, live over Socket.io) → the register projection, risk register,
-concentration graph and EBA RT.01–RT.04 export. The diagram is [generated from code](https://github.com/andrelair-platform/retrieva/blob/main/docs/diagrams/retrieva_assessment_flow.py).*
+concentration graph and EBA RT.01–RT.04 export. The diagram is [generated from code](https://github.com/retrieva-app/documentation/blob/main/documentation/traditional-docs/diagrams/retrieva_assessment_flow.py).*
 
 ## The multi-agent system
 
@@ -69,7 +82,7 @@ concentration graph and EBA RT.01–RT.04 export. The diagram is [generated from
 scorer (`retrieva-assessment-crew`, Python) — over the open **A2A** protocol (JSON-RPC 2.0
 `message/send`). The crew's output is **proposed, never authoritative**: the supervisor's `interrupt()`
 human gate decides, and halt-on-doubt blocks a low-confidence run. The diagram is [generated from
-code](https://github.com/andrelair-platform/retrieva/blob/main/docs/diagrams/retrieva_multiagent_system.py);
+code](https://github.com/retrieva-app/documentation/blob/main/documentation/traditional-docs/diagrams/retrieva_multiagent_system.py);
 the request/response round-trip is detailed in [Architecture → Agentic Assessment Orchestrator
 §3.2](/architecture/agentic-assessment-orchestrator#32-container--the-multi-agent-system).*
 
@@ -201,7 +214,7 @@ domain above:
 services (RAG/Copilot, Assessment orchestrator, Questionnaire, Arrangements/RoI, Concentration, Risk)
 and BullMQ workers (ingest, questionnaire, 24h monitoring) → datastores (Qdrant vectors · PostgreSQL ·
 Redis). All LLM/embedding calls go through the governed **LiteLLM** gateway, traced in **Langfuse**. The
-diagram is [generated from code](https://github.com/andrelair-platform/retrieva/blob/main/docs/diagrams/retrieva_overview.py)
+diagram is [generated from code](https://github.com/retrieva-app/documentation/blob/main/documentation/traditional-docs/diagrams/retrieva_overview.py)
 so it never drifts. For the detailed C4 container view, see [Architecture → Solution Architecture](/architecture/solution-architecture).*
 
 ## Build history
