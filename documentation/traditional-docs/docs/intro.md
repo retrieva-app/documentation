@@ -186,6 +186,7 @@ domain above:
 - Database-level tenant isolation (every query scoped to the caller's workspace)
 - LLM output guardrails and confidence-based hallucination blocking (+ PII scanning)
 - AES-256-GCM field-level encryption for sensitive data at rest
+- Embeddings & LLM calls run on **EU-region models behind the governed LiteLLM gateway** (PII-masked, budgeted) — **self-hostable** with your own models for zero third-party egress
 
 ## Tech Stack
 
@@ -195,7 +196,7 @@ domain above:
 | AI Orchestration | LangChain (LCEL chains, prompts, parsers) + LangGraph supervisor (Postgres checkpointer) |
 | Agent interop | CrewAI assessment crew delegated over **A2A** (JSON-RPC) |
 | LLM | All calls routed through the **LiteLLM** gateway (OpenAI-compatible `/v1`); the gateway owns provider routing (Ollama Cloud, Azure OpenAI, Bedrock…), key rotation, fallbacks, PII masking and budgets. Model/intent alias chosen per purpose via `LLM_MODEL` / `LLM_<purpose>_MODEL` |
-| Embeddings | Self-hosted Ollama `bge-m3:latest` (1024-dim, 8192-token context); OpenAI `text-embedding-3-small` cloud fallback |
+| Embeddings | EU-region `text-embedding-3-small` (1536-dim) via the LiteLLM gateway by default; self-hostable with Ollama `bge-m3` (1024-dim, 8192-token context) for zero third-party egress |
 | Vector Store | Qdrant |
 | Database | PostgreSQL (Drizzle ORM) |
 | Cache / Queue | Redis, BullMQ |
