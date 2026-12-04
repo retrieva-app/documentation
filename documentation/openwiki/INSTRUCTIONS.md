@@ -14,7 +14,7 @@ context (OKF v0.2).
   map to backend endpoints, state + data fetching, a11y.
 - Crew: the A2A `assess-arrangement` service, the vendored contract, the clause-mapper→gap-analyst→
   control-scorer pipeline, prompt management (Langfuse + Git baseline), safe-degrade, the eval harness.
-- Workspace/tooling: search-and-link (MCP), visualize, automate-updates.
+- Workspace/tooling: search-and-link (MCP), visualize, git-blob claims grounding (`claims.py`).
 
 ## Scope — OUT
 
@@ -31,7 +31,10 @@ context (OKF v0.2).
    `NEXT_PUBLIC_*` baked at build; one image runs in any environment.
 4. Ground material claims in `repo://<path>`.
 
-## When regenerating
+## Maintenance (hand-maintained)
 
-Keep front matter; bump `generated.at` on body change. Re-verify a page when its cited sources change
-(esp. the crew `contract.py`/`crew.py`/`prompts.py` and the frontend `shared/api/*` + `lib/runtime-env.ts`).
+This wiki is **hand-maintained** — the upstream `openwiki` CLI's scheduled regeneration was retired (its
+claims brain is incompatible with this wiki's git-blob grounding). Edit pages directly, keep front
+matter, bump `generated.at` on body change, then re-ground with `claims.py generate`. Re-verify a page
+when its cited sources change (esp. the crew `contract.py`/`crew.py`/`prompts.py` and the frontend
+`shared/api/*` + `lib/runtime-env.ts`).

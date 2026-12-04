@@ -51,4 +51,10 @@ python3 openwiki/.claims/claims.py check   # flag STALE claims; regenerate to re
 - **Search & link** — the per-repo wikis are grouped into one `Retrieva` workspace; agents query it via the
   OpenWiki MCP tools (`openwiki_search` / `openwiki_read`).
 - **Visualize** — an interactive concept graph (`openwiki visualize`) plus a Git-renderable Mermaid map.
-- **Automate updates** — a scheduled CI job refreshes the wiki and opens a PR on drift.
+- **Drift detection** — a CI job (`openwiki-claims.yml`) runs `claims.py check` on PRs that touch code or
+  the wiki, flagging claims whose cited git blob has moved so the page can be re-reviewed.
+
+> The wiki is **hand-maintained** (pages + the `claims.py` grounding). The upstream `openwiki` CLI's
+> scheduled page-regeneration was retired — its bundled claims brain is incompatible with this wiki's
+> git-blob grounding (it validates `.claims/` against its own schema). Keep pages current by editing them
+> and re-running `claims.py generate` to re-ground.
