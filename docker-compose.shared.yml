@@ -98,6 +98,8 @@ services:
       # A2A vers le crew
       - CREW_A2A_ENABLED=true
       - CREW_A2A_URL=http://crew:8080
+      # per-branch (legal-entity) isolation — enforce locally so multi-entity scoping actually bites
+      - ENTITY_ISOLATION_MODE=enforce
       # dev secrets (local only)
       - JWT_ACCESS_SECRET=dev_access_secret_change_me_min_32_chars_0001
       - JWT_REFRESH_SECRET=dev_refresh_secret_change_me_min_32_chars_01
