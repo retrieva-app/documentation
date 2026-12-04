@@ -26,7 +26,7 @@ searchable, linkable unit.
 
 | Member wiki | Where it lives | What it documents |
 |---|---|---|
-| **Backend** (center of gravity) | [`retrieva-backend/openwiki/`](https://github.com/retrieva-app/retrieva-backend/tree/main/openwiki) | System of record + API + orchestration + AI pipeline (23 pages) |
+| **Backend** (center of gravity) | [`retrieva-backend/openwiki/`](https://github.com/retrieva-app/retrieva-backend/tree/main/openwiki) | System of record + API + orchestration + AI pipeline (24 pages) |
 | **Frontend** | [`documentation/openwiki/frontend/`](https://github.com/retrieva-app/documentation/tree/main/documentation/openwiki/frontend) | The Next.js 16 BFF — feature surfaces |
 | **Crew** | [`documentation/openwiki/crew/`](https://github.com/retrieva-app/documentation/tree/main/documentation/openwiki/crew) | The CrewAI A2A `assess-arrangement` service |
 

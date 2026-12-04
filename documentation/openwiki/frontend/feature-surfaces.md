@@ -36,7 +36,7 @@ lives (in the backend wiki).
 | `discovery` | AI-assisted estate discovery / generic ingestion | `/api/v1/discovery` |
 | `evaluations` | software/vendor evaluation (pre-selection) | `/api/v1/evaluations` |
 | `workspaces` | the legacy per-vendor workspace view | `/api/v1/workspaces` |
-| `chat` | the assistant surface | the RAG/chat endpoints |
+| `chat` | the DORA Copilot surface — org-wide by default; scope to a vendor via `?workspaceId=` / `@vendor` mention / "Ask AI about this vendor" (clearable chip) | the RAG/chat endpoints |
 | `settings` | org/user/security settings | `/api/v1/organizations`, auth |
 
 > A **reconciliation-inbox** surface is not yet built (the engine is API-only — backend
