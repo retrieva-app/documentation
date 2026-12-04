@@ -168,6 +168,9 @@ const rerankedDocs = rerankDocuments(agentResult.documents, searchQuery, 15);
 
 This caps the context at the top-15 most relevant chunks regardless of how many the agent collected across multiple tool calls.
 
+> **Source "Relevance" in the UI** is a **rank-normalised 0–100** derived from this ordering — *not* the
+> raw RRF fusion score (which is tiny by construction, ~`1/(60+rank)`, and read as a misleading "3%").
+
 ## Stage 5: Context Compression
 
 Large contexts are compressed to fit LLM context windows:
@@ -279,11 +282,20 @@ const piiScan = scanOutputForSensitiveInfo(answer, {
 
 ### Caching
 
-Successful responses are cached by workspace (vendor-scoped conversations only):
+Repeated questions are served from a Redis response cache (1h TTL) — including on the **org-wide
+copilot** (it previously required a `workspaceId` and never cached). The key is the tenant plus the
+question: the workspace (pinned) or `org:<org>:<entityScopeHash>` (org-wide — so a different entity
+scope never shares an entry). First-turn questions key **cross-conversation** (a null conversation
+slot), so the same question asked in a fresh chat hits.
 
 ```javascript
-await cache.set(question, result, workspaceId, conversationId);
+// tenantKey = workspaceId (pinned) | org:<org>:<entityScopeHash> (org-wide)
+await cache.set(question, result, tenantKey, convSlot);
 ```
+
+Two guards keep it correct: answers that **cited the live register are not cached** (volatile figures
+mustn't go stale), and a **cache hit still persists the turn** so a repeated question in a fresh
+conversation isn't left empty on reload.
 
 ### Source persistence
 
@@ -293,6 +305,27 @@ page reload — not just the live stream:
 ```javascript
 await messageRepo.addMessagePair(conversationId, question, response, { assistantTraceId, sources });
 ```
+
+### Conversation memory (rolling summary)
+
+The copilot's "memory" is conversational continuity only — grounding always comes from retrieval (docs
++ DORA KB + live register), never from a memory of past facts (those would go stale). Each turn keeps
+the **most-recent turns verbatim** (a token-budgeted window) and folds **older turns into a running
+summary** stored on the conversation (`summary` + `summary_message_count`, **encrypted at rest**):
+
+```javascript
+const recent = budgetRecentWindow(await messageRepo.getRecentMessages(conversationId, RECENT_MSG_LIMIT));
+const summaryContext = await updateConversationSummary({ conversation, recentCount: recent.length, … });
+// context = [rolling summary] + [recent turns] + [retrieved sources + live register]
+```
+
+- The summary is **continuity context, not a citable source** — it's fed as *"[Earlier in this
+  conversation — context, not a source]"*, low-temperature, and the judge still grounds the answer on
+  real sources.
+- **Incremental + best-effort**: only the turns that have *newly* fallen out of the window are
+  summarised (one cheap LLM call, and only then); any failure degrades to the prior summary.
+- **Isolation is free** (the summary lives on the conversation row → same org/user/entity scope); the
+  **full message log stays intact for audit** — this only trims what's fed to the model.
 
 ## Performance Metrics
 
