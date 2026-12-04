@@ -105,7 +105,7 @@ frontend/
 |-------|-------------|------------|
 | `/assessments` | DORA third-party ICT risk assessments | All members |
 | `/questionnaires` | Vendor security questionnaires + Export RoI | All members |
-| `/copilot` | DORA compliance AI copilot (Q&A) | All members |
+| `/copilot` | DORA Copilot (Q&A) — **org-wide** by default; `?workspaceId=` scopes it to one vendor (also set via an `@vendor` mention / the "Ask AI about this vendor" button, shown as a clearable chip) | All members |
 | `/sources` | Data sources hub (files, Confluence, URLs) | Owner/Member |
 | `/conversations` | Conversation history | All members |
 | `/arrangements` · `/assessment-runs` · `/approvals` · `/decision-inbox` · `/concentration` · `/risk-register` · `/register-of-information` · `/evidence` | DORA TPRM domain (register, agentic runs, HITL governance, concentration, risk) | All members |

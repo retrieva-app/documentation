@@ -4,7 +4,9 @@ sidebar_position: 2
 
 # RAG Pipeline
 
-The RAG (Retrieval-Augmented Generation) pipeline answers user questions by autonomously gathering context from the workspace knowledge base, DORA compliance articles, and completed vendor assessments.
+The RAG (Retrieval-Augmented Generation) pipeline — the **DORA Copilot** — answers user questions by gathering context from three grounding sources: the organisation's vendor documents, the DORA compliance knowledge base (`compliance_kb`), and a **live snapshot of the organisation's own Register of Information** (arrangement counts, overdue reassessments, evidence freshness, coverage, concentration risk).
+
+The copilot is **org-wide by default**: it answers across every vendor the user is authorised for (entity-isolated — see [Multi-tenancy](./multi-tenancy.md)), not a single pinned workspace. It can be **explicitly narrowed to one vendor** — from a vendor page's "Ask AI about this vendor" button (`/chat?workspaceId=…`) or an `@vendor` mention in the composer — shown as a dismissible `Scoped to <vendor>` chip. Clearing the chip returns to org-wide.
 
 ## Pipeline Overview
 
@@ -108,15 +110,39 @@ User question + last 4 conversation turns
  Collected docs (deduped by content prefix)
 ```
 
-### Workspace Isolation
+### Scope & isolation (org-wide by default)
 
-The knowledge base tool wraps every search with the workspace's Qdrant filter:
+Every vendor-document search is wrapped with a tenant-isolation filter. The **scope** is resolved per chat turn:
+
+- **Org-wide (the default)** — a conversation with no pinned vendor searches across the caller's
+  authorised workspace set, pre-narrowed to their entity scope. The Qdrant filter is a nested `should`
+  OR across that set, so retrieval can never cross into another entity's documents.
+- **Vendor-scoped** — a conversation pinned to one vendor (via the route / `@vendor` mention) searches
+  only that workspace (the legacy single-`workspaceId` filter).
 
 ```javascript
-// Enforced by wrapWithTenantIsolation on the vector store
+// Org-wide scope → OR across the entity-narrowed workspace set
+// qdrantFilter = { must: [{ should: workspaceIds.map((id) => ({
+//   key: 'metadata.workspaceId', match: { value: id } })) }] }
+//
+// Vendor-scoped → single-workspace filter
+// qdrantFilter = { must: [{ key: 'metadata.workspaceId', match: { value: workspaceId } }] }
 const docs = await vectorStore.similaritySearch(query, k, qdrantFilter);
-// qdrantFilter always includes { must: [{ key: 'metadata.workspaceId', match: workspaceId }] }
 ```
+
+If the caller's entity scope resolves to **zero** workspaces, vendor search is skipped (default-deny) —
+the DORA knowledge base and the live register still answer.
+
+### Live Register of Information grounding
+
+So the copilot can answer about the organisation's **own** state (e.g. *"how many ICT third-party
+arrangements do we have?"*, *"what's overdue?"*, *"which providers are concentration risks?"*), a
+compact, entity-scoped snapshot of the register is assembled from the audit-readiness dashboard +
+concentration read-models and injected as a **synthetic numbered source** (`Organisation register of
+information (live data)`, prepended as `[Source 1]`). Because it flows through the normal source
+pipeline, the model cites it like any other source and the judge/citation/confidence guards treat it
+uniformly. It is best-effort: on no-org / no-arrangements / any error it is simply omitted (the copilot
+degrades to regulation + document grounding — it never breaks a turn).
 
 ### DORA Domain Filtering
 
@@ -197,7 +223,9 @@ for await (const chunk of stream) {
 
 ### LLM Judge
 
-A separate LLM evaluates the answer:
+A separate LLM evaluates the answer **against the numbered sources' CONTENT** (not just their titles),
+so specific or numeric claims — e.g. a figure from the live register — can be verified rather than being
+flagged as ungrounded:
 
 ```javascript
 const evaluation = await evaluateAnswer(question, answer, sources, context);
@@ -251,10 +279,19 @@ const piiScan = scanOutputForSensitiveInfo(answer, {
 
 ### Caching
 
-Successful responses are cached by workspace:
+Successful responses are cached by workspace (vendor-scoped conversations only):
 
 ```javascript
 await cache.set(question, result, workspaceId, conversationId);
+```
+
+### Source persistence
+
+The assistant turn is saved **with its `sources`**, so the citations a user sees survive a refetch or
+page reload — not just the live stream:
+
+```javascript
+await messageRepo.addMessagePair(conversationId, question, response, { assistantTraceId, sources });
 ```
 
 ## Performance Metrics

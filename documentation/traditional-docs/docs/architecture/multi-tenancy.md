@@ -45,12 +45,20 @@ The platform implements a robust multi-tenant architecture ensuring complete dat
 │  ┌─────────────────────────────────────────────────────────────────┐   │
 │  │  Mandatory Qdrant Filter                                         │   │
 │  │                                                                  │   │
-│  │  • workspaceId REQUIRED for all queries                          │   │
-│  │  • Throws error if missing                                       │   │
+│  │  • every query is workspace-filtered (never unfiltered)          │   │
+│  │  • single workspace, OR an entity-narrowed workspace SET         │   │
 │  │  • All chunks tagged with workspaceId                            │   │
 │  └─────────────────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
+
+> **Org-wide DORA Copilot.** The copilot is org-wide by default, so a chat turn may search across
+> *several* workspaces at once. The vector-store filter then becomes a `should` OR over the caller's
+> authorised workspace set — pre-narrowed to their **entity scope** at the DB layer
+> (`findByOrganization` composes `entityScopeCondition`), so the OR can never reach another entity's
+> documents. A conversation pinned to one vendor keeps the single-`workspaceId` filter. Either way the
+> search is never unfiltered; if the entity scope resolves to zero workspaces, vendor search is skipped
+> (default-deny). See [RAG Pipeline → Scope & isolation](./rag-pipeline.md#scope--isolation-org-wide-by-default).
 
 ## Layer 1: Middleware Authorization
 

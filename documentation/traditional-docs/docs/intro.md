@@ -52,8 +52,10 @@ and risk teams:
   (open → mitigating → mitigated → accepted → closed) and management-body risk acceptance.
 - **Vendor questionnaires & evidence portal** — auto-generate and **LLM-score** security questionnaires
   (0–100); collect evidence from vendors against a DORA evidence checklist.
-- **Compliance AI copilot** — ask compliance questions in natural language; a governed RAG pipeline
-  searches your documents and the DORA knowledge base, with citations.
+- **DORA Copilot** — ask compliance questions in natural language; an **org-wide**, governed RAG
+  pipeline grounds answers in your vendor documents, the DORA knowledge base, **and a live snapshot of
+  your own Register of Information** (counts, overdue reassessments, concentration), with citations.
+  Scope it to a single vendor on demand (`@vendor` mention or "Ask AI about this vendor").
 - **Audit readiness** — a tamper-evident, on-demand **evidence pack** per arrangement + a readiness
   **dashboard** (overdue reassessments, evidence freshness, register coverage, upcoming deadlines).
 - **Monitoring & triggers** — automated 24-hour alerts (certification expiry, contract renewal, overdue
@@ -115,9 +117,13 @@ and notifies the holders of that role; the inbox is filterable by "my role".
 
 ### Intelligent RAG copilot
 
+Org-wide by default (entity-isolated across your vendors), grounded in DORA articles, your vendor
+documents **and a live Register-of-Information source**; scopeable to one vendor on demand. See
+[RAG Pipeline](./architecture/rag-pipeline.md).
+
 ```
-User Question → Query Rephrasing → Vector Retrieval → Dedup + Reranking
-     → Context Compression → LLM Generation → Answer Validation (LLM judge)
+User Question → Query Rephrasing → Vector Retrieval (vendor docs + DORA KB + live register)
+     → Dedup + Reranking → Context Compression → LLM Generation → Answer Validation (LLM judge)
 ```
 
 ### DORA gap analysis
