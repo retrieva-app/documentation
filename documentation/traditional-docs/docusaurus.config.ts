@@ -32,7 +32,13 @@ const config: Config = {
 
   i18n: {
     defaultLocale: 'en',
-    locales: ['en'],
+    // 'fr' enabled 2026-12-05. Pages without a French copy under
+    // i18n/fr/docusaurus-plugin-content-docs/current/ fall back to English under /fr/.
+    locales: ['en', 'fr'],
+    localeConfigs: {
+      en: { label: 'English' },
+      fr: { label: 'Français' },
+    },
   },
 
   presets: [
@@ -80,6 +86,10 @@ const config: Config = {
           to: '/openwiki',
           label: 'OpenWiki',
           position: 'left',
+        },
+        {
+          type: 'localeDropdown',
+          position: 'right',
         },
         {
           href: 'https://github.com/retrieva-app/documentation',
