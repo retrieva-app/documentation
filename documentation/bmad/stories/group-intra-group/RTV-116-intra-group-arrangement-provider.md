@@ -1,7 +1,7 @@
 ---
 id: RTV-116-intra-group-arrangement-provider
 title: "Intra-group arrangement with a group entity as provider"
-status: In Progress
+status: Done
 type: Story
 epic: group-intra-group-provision
 milestone: "RTV — Group / intra-group ICT provision"
