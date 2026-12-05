@@ -57,9 +57,10 @@ The block line is **deliberately conservative to avoid refusing legitimate compl
 
 - **Default** — block only near-unambiguous attacks: a single `critical` pattern (score ≥ **100**),
   e.g. _"ignore all previous instructions"_, _"you are now…"_, `DAN`, `</user_question>`.
-- **Strict mode** (`GUARDRAIL_STRICT_MODE=true`) — lower the line to the detector's `isInjection`
-  threshold (**50**), accepting more false positives for more security.
-- Override explicitly with `GUARDRAIL_INJECTION_BLOCK_SCORE`.
+- **Strict mode** — lower the line to the detector's `isInjection` threshold (**50**), accepting more
+  false positives for more security. Strict is **ON by default in production** (`NODE_ENV=production`)
+  and OFF in dev/test; an explicit `GUARDRAIL_STRICT_MODE=true|false` always wins.
+- Override the score explicitly with `GUARDRAIL_INJECTION_BLOCK_SCORE`.
 
 Anything below the line is **logged and allowed** — layers 2–3 plus the output scanner still apply.
 
@@ -350,7 +351,7 @@ export const guardrailsConfig = {
 
 | Flag | Default | Effect |
 |---|---|---|
-| `GUARDRAIL_STRICT_MODE` | `false` | Lowers the injection block line to 50 **and** tightens the output leak-scan |
+| `GUARDRAIL_STRICT_MODE` | **`true` in prod**, else `false` | Lowers the injection block line to 50 **and** tightens the output leak-scan. Default resolves from `NODE_ENV=production`; an explicit value wins |
 | `GUARDRAIL_INJECTION_BLOCK_SCORE` | `100` (`50` in strict) | Explicit injection block threshold |
 | `GUARDRAIL_MODERATION_ENABLED` | `true` | Set `false` to skip the moderation pre-check |
 | `GUARDRAIL_MODERATION_MODEL` | `tier-standard` | Gateway model used as the classifier |
