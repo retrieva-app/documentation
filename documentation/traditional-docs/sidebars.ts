@@ -85,6 +85,7 @@ const sidebars: SidebarsConfig = {
       label: 'Deployment',
       collapsed: true,
       items: [
+        'deployment/deployment-modes',
         'deployment/docker',
         'deployment/environment-variables',
         'deployment/production-checklist',

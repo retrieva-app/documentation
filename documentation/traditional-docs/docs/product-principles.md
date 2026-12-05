@@ -117,8 +117,9 @@ where the customer puts it.**
 
 - **Portable, no managed-only lock-in.** The entire stack is plain containers (Express/TypeScript API,
   Next.js frontend, PostgreSQL, Qdrant, Redis) — it runs with one `docker compose` on a laptop, on the
-  customer's own Kubernetes, or in an EU cloud account they own. See
-  [Docker deployment](./deployment/docker). No proprietary runtime is required to operate it.
+  customer's own Kubernetes, or in an EU cloud account they own. The product ships in **two deployment
+  modes** — managed and self-hosted — from one artifact; see [Deployment modes](./deployment/deployment-modes)
+  (and [Docker deployment](./deployment/docker) for the run). No proprietary runtime is required to operate it.
 - **The data of record stays sovereign.** The arrangement graph, evidence, contracts and the generated
   RT.02.01 live in the customer's **own Postgres + object store + vector DB** — EU residency is a
   deployment choice, not a feature we gate. Multi-tenant isolation (RTV-54) is enforced in the data layer
