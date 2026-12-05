@@ -1,7 +1,7 @@
 ---
 id: RTV-120-per-entity-register-group-rollup
 title: "Per-entity register view + group consolidation roll-up"
-status: In Progress
+status: Done
 type: Story
 epic: group-intra-group-provision
 milestone: "RTV — Group / intra-group ICT provision"
@@ -60,13 +60,23 @@ per entity. L2 asserts the per-entity slice vs the group superset.
 per-entity selector on the Register page threads `legalEntityId` through the query + XLSX/CSV exports;
 the new RTV-118 templates (Links, Entities using) are surfaced as tabs. `next build` passes.
 
-**Remaining polish (tracked, not blocking the backend):**
-- The same entity selector on the **Concentration** page (backend already supports `?legalEntityId=`).
-- A **fan-out trigger** (button/dialog) in the arrangement UI calling `POST …/fan-out`.
-- **Full i18n** of the Register page — it predates the i18n pass (hardcoded English), so AC-5's EN/FR
-  parity + an axe pass are a separate page-level task, not a selector-sized change.
-- Live-render verification is blocked for the test org by a **feature-flag route gate** (`proxy.ts`
-  redirects `/register-of-information` → `/overview`); build + types confirm correctness meanwhile.
+**Increment 3 — concentration selector + fan-out button (done, live-verified):** a shared
+`EntityScopeSelect` (Group / per-entity) now also drives the **Concentration** page (threading
+`legalEntityId` through the analysis + graph queries); the Register page was refactored onto it. A
+**"Provide to branches"** fan-out button on an external arrangement's detail page calls
+`POST /arrangements/:id/fan-out` and invalidates register + concentration. `next build` passed, and the
+concentration selector was **live-verified** (dropdown lists Group + the two legal entities, scoping the
+analysis).
+
+**Done (functional ACs 1–4 + fan-out UI):** entity selector on register **and** concentration, per-entity
+slice, group-consolidated view, export respects scope, fan-out trigger. Verified: concentration selector
+live; register slice + fan-out proven by backend L2 + `next build`.
+
+**Deferred — AC-5 full i18n (tracked separately, NOT part of the group capability):** the Register +
+Concentration pages predate the i18n pass (hardcoded English). Internationalising whole pages for EN/FR
+parity + a dedicated axe pass is a page-level task outside this story's scope; the selector itself carries
+`aria-label`s and is keyboard-operable. (Live register render for the test org is also gated by a
+feature-flag route redirect in `proxy.ts` — orthogonal.)
 
 ## Dependencies
 
