@@ -97,6 +97,55 @@ The discriminator is brutally simple:
 - Periodic security-rating signal ingestion + threshold alerts
 - Summary digests sent to humans for triage
 
+## Clause 4 — Sovereignty & self-hostable by design
+
+> *The financial entity's regulatory data never has to leave infrastructure it controls, in a
+> jurisdiction it chooses. Compliance tooling must not itself become a third-party-ICT / data-residency
+> risk under the very regulation it serves.*
+
+This is a deliberate **differentiator**, not a deployment afterthought. The incumbents in this space are
+**US-headquartered, SaaS-only** platforms (generalist TPRM suites, IGA vendors, XBRL-reporting tools):
+the customer's vendor graph, contracts, and Register of Information live in the vendor's multi-tenant
+cloud, in a jurisdiction the customer doesn't control. For a European financial entity, that is ironic —
+the DORA register (a sensitive map of its ICT dependencies) sitting on a foreign-hosted third party is
+*itself* a concentration + data-residency exposure a regulator can question.
+
+Retrieva takes the opposite bet: **the whole product is self-hostable, and the sensitive data stays
+where the customer puts it.**
+
+### What this means in engineering
+
+- **Portable, no managed-only lock-in.** The entire stack is plain containers (Express/TypeScript API,
+  Next.js frontend, PostgreSQL, Qdrant, Redis) — it runs with one `docker compose` on a laptop, on the
+  customer's own Kubernetes, or in an EU cloud account they own. See
+  [Docker deployment](./deployment/docker). No proprietary runtime is required to operate it.
+- **The data of record stays sovereign.** The arrangement graph, evidence, contracts and the generated
+  RT.02.01 live in the customer's **own Postgres + object store + vector DB** — EU residency is a
+  deployment choice, not a feature we gate. Multi-tenant isolation (RTV-54) is enforced in the data layer
+  regardless of where it runs ([multi-tenancy](./architecture/multi-tenancy)).
+- **The LLM is a swappable boundary, not a hard dependency.** Inference goes through a **gateway**
+  (`LITELLM_BASE_URL`) — not a baked-in call to one US model vendor. The same build can route to an
+  EU-region managed model, a sovereign/EU provider, or **fully self-hosted local models** (the OCR/
+  document path already runs on a self-hosted converter) for an **air-gapped / no-egress mode**. See
+  [LLM model selection](./architecture/llm-model-selection). Default egress is **deny-by-default**; a
+  customer who forbids any external inference can run the deterministic engine + local models only.
+- **No telemetry tax.** Observability (traces, metrics) targets the customer's own collector; nothing
+  about their vendors is phoned home as a condition of using the product.
+
+### Concrete commitments
+
+- A new feature **must not** introduce a mandatory dependency on a single foreign-hosted SaaS for the
+  data of record. If a capability needs an external service, it is **optional + swappable** behind config,
+  and the product degrades gracefully without it (same discipline as the LLM gateway and the OCR path).
+- The **air-gapped profile is a supported target**: deterministic rules + local models + local storage,
+  zero external egress — the differentiator a US SaaS incumbent structurally cannot match.
+- Data-residency and "where does my register live?" are answered in the product docs, not a sales call.
+
+> **Honest scope:** self-hostable ≠ "every model is local by default." Out of the box the gateway routes
+> to managed EU/efficient models for quality; the point is the customer **can** pin inference to EU-
+> sovereign or fully local, and the **sensitive data of record is self-hosted either way**. That optionality
+> — app + data sovereign, inference swappable to sovereign — is the moat vs SaaS-only competitors.
+
 ## How to use this constitution as a reviewer
 
 When reviewing an issue, a PR, or a feature proposal:
@@ -104,16 +153,18 @@ When reviewing an issue, a PR, or a feature proposal:
 1. **Clause 1 test** — does it accelerate time-to-go-live or slow it? If it slows, what business reason justifies the slowdown? Anything that simply *"adds compliance polish"* without Clause 3 justification is rejected.
 2. **Clause 2 test** — is there a manual step in the flow the AI could close? If yes and not justified, the issue is not yet ready — surface the AI surface.
 3. **Clause 3 test** — if a step is automated, does it pass the regulator-question test? If a regulator could ask *"who decided this?"* about that step, the human checkpoint is missing. If a step is manual but no one could ever ask that question, the manual step is friction — automate it.
+4. **Clause 4 test** — does it add a *mandatory* dependency on a single foreign-hosted SaaS for the data of record, or an unavoidable external egress? If yes, make it optional + swappable behind config and prove the product still runs (air-gapped profile) without it.
 
-A feature that **adds latency, leaves a manual step unautomated, and does not introduce an accountability checkpoint** has no place in the roadmap.
+A feature that **adds latency, leaves a manual step unautomated, does not introduce an accountability checkpoint, or quietly locks the data of record into a foreign-hosted dependency** has no place in the roadmap.
 
 ## Why these principles matter
 
-These three clauses are how Retrieva stays:
+These four clauses are how Retrieva stays:
 
 - **Customer-aligned** — compliance never becomes the reason their business slows down.
 - **Defensibly automated** — the AI is doing 90% of the work, but a human signs every line that matters to a regulator.
 - **Differentiated from generalist TPRM** — broad tools cannot afford the depth of AI investment per regulation; the trade-off for breadth is shallow automation. We make the opposite bet.
+- **Sovereign by design** — the data of record is self-hostable and EU-residable, and inference is a swappable boundary (up to fully local / air-gapped). A US-headquartered, SaaS-only incumbent structurally cannot match that for a European financial entity whose DORA register is itself sensitive.
 
 Retrieva's scope is deliberately **DORA ICT third-party risk**, done deeply — not a multi-regulation platform.
 

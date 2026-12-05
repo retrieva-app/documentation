@@ -105,10 +105,11 @@ Retrieva is a **deep specialist** on DORA Art. 28–30 third-party ICT risk and 
 1. **Generalist TPRM platforms** treat DORA as one module among 50 — superficially. They don't sign Art. 30's 12 clauses individually with negotiation rounds, don't have the Art. 28(3) deterministic risk matrix, don't map Art. 30(2)(e) subcontractor chains, don't generate formal Art. 30(2)(d) exit plans.
 2. **Specialist beats generalist** when a regulation is this prescriptive and this new. Buyers want depth, not breadth.
 3. **Honest scope = higher trust**. Compliance directors who have been burned by "we do everything" promises respond well to *"we do this perfectly, we integrate with what you have for the rest."*
+4. **Sovereign & self-hostable** — the incumbents here are **US-headquartered, SaaS-only**. For a European financial entity, that means its DORA register (a sensitive map of its ICT dependencies) lives in a foreign-hosted third party — ironically, a data-residency + concentration exposure under the very regulation. Retrieva runs on the customer's **own infrastructure** (plain containers), keeps the **data of record in their own EU Postgres / object store / vector DB**, and treats inference as a **swappable boundary** — up to fully local / air-gapped. See [Product principles → Clause 4](./product-principles#clause-4--sovereignty--self-hostable-by-design). A SaaS-only incumbent structurally cannot offer this.
 
 ### The positioning pitch
 
-> *"We don't replace your existing TPRM stack. We're the DORA-specialist + Art. 30 contract-review layer that no generalist TPRM does correctly. Keep BitSight for security posture, keep Refinitiv for sanctions, keep D&B for financial due diligence — Retrieva integrates with them all via webhooks, and together you have the complete coverage that no single tool delivers today."*
+> *"We don't replace your existing TPRM stack. We're the DORA-specialist + Art. 30 contract-review layer that no generalist TPRM does correctly — and unlike the US SaaS incumbents, we run on **your** infrastructure, in **your** jurisdiction, so your DORA register never becomes someone else's data-residency risk. Keep BitSight for security posture, keep Refinitiv for sanctions, keep D&B for financial due diligence — Retrieva integrates with them all via webhooks, and together you have the complete coverage that no single tool delivers today."*
 
 ### Engineering implication
 
