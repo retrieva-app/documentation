@@ -1,7 +1,7 @@
 ---
 id: RTV-119-derive-intragroup-external-chain
 title: "Auto-derive the intra-group to external provider chain"
-status: Draft
+status: Done
 type: Story
 epic: group-intra-group-provision
 milestone: "RTV — Group / intra-group ICT provision"
@@ -37,7 +37,10 @@ that** a branch's register doesn't dead-end at "HQ" and concentration rolls the 
 3. Concentration (`computeConcentration`) then surfaces the external provider (Microsoft) as a
    **shared-substrate / concentration point across entities**; verified org-wide and with the
    per-`legalEntityId` native slice.
-4. Removing the intra_group or master arrangement **retracts** the derived (non-confirmed) edge.
+4. ~~Removing the intra_group or master arrangement retracts the derived edge.~~ **N/A in the current
+   model** — there is **no arrangement delete path** (arrangements are lifecycle-*retired*, not deleted),
+   so there is no removal hook to attach retraction to. The derived edge is marked `source='extracted'`
+   precisely so a future delete/retire-driven retraction can target it; deferred until a delete path exists.
 
 ## Technical notes
 
