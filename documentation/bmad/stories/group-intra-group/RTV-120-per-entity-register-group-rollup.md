@@ -1,7 +1,7 @@
 ---
 id: RTV-120-per-entity-register-group-rollup
 title: "Per-entity register view + group consolidation roll-up"
-status: Draft
+status: In Progress
 type: Story
 epic: group-intra-group-provision
 milestone: "RTV — Group / intra-group ICT provision"
@@ -47,6 +47,26 @@ requires it to file, and the group has one roll-up view.
 
 - Entity selector + scoped register/concentration + export; i18n parity verified (EN+FR build); axe e2e
   green; live-verified against dev with ≥2 entities.
+
+## Progress
+
+**Increment 1 — backend HTTP surface (done):** `buildRegister` takes an optional `legalEntityId`
+(per-entity slice vs consolidated group view); `GET /register` + `/register/export` honour
+`?legalEntityId=` with the concentration-style entity-scope guard (branch caller confined to its own
+entity, else 403); new `POST /arrangements/:id/fan-out` exposes RTV-117. Concentration already sliced
+per entity. L2 asserts the per-entity slice vs the group superset.
+
+**Increment 2 — register entity selector (done, build-verified):** a `Group (consolidated)` /
+per-entity selector on the Register page threads `legalEntityId` through the query + XLSX/CSV exports;
+the new RTV-118 templates (Links, Entities using) are surfaced as tabs. `next build` passes.
+
+**Remaining polish (tracked, not blocking the backend):**
+- The same entity selector on the **Concentration** page (backend already supports `?legalEntityId=`).
+- A **fan-out trigger** (button/dialog) in the arrangement UI calling `POST …/fan-out`.
+- **Full i18n** of the Register page — it predates the i18n pass (hardcoded English), so AC-5's EN/FR
+  parity + an axe pass are a separate page-level task, not a selector-sized change.
+- Live-render verification is blocked for the test org by a **feature-flag route gate** (`proxy.ts`
+  redirects `/register-of-information` → `/overview`); build + types confirm correctness meanwhile.
 
 ## Dependencies
 
