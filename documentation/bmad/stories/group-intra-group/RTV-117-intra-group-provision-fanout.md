@@ -1,7 +1,7 @@
 ---
 id: RTV-117-intra-group-provision-fanout
 title: "Fan-out an HQ-provided service to multiple branches"
-status: Draft
+status: Done
 type: Story
 epic: group-intra-group-provision
 milestone: "RTV — Group / intra-group ICT provision"
@@ -36,8 +36,10 @@ one arrangement per branch and can't forget one.
 3. Each generated arrangement is **audit-logged** (`action_audit` / `audit_log`) with the HQ source +
    target entity.
 4. Entity isolation respected (only children within the caller's org/entity scope are targetable).
-5. A minimal UI affordance (backend-first; the frontend trigger can follow) — at least an API endpoint +
-   request/response contract, with the UI in-scope if time allows.
+5. ~~A minimal UI affordance / API endpoint~~ → **the HTTP endpoint is folded into RTV-120.** There is
+   no arrangement/register HTTP route today (the register itself isn't exposed yet), so the thin
+   `POST …/fan-out` binding is built with RTV-120's register/arrangement HTTP surface. The fan-out
+   **service** (`fanOutIntraGroupProvision`) is the complete, tested backend contract.
 
 ## Technical notes
 
