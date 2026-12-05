@@ -1,7 +1,7 @@
 ---
 id: RTV-118-register-arrangement-links-makes-use
 title: "Register: B_02.03 arrangement links + entities making use"
-status: In Progress
+status: Done
 type: Story
 epic: group-intra-group-provision
 milestone: "RTV — Group / intra-group ICT provision"
