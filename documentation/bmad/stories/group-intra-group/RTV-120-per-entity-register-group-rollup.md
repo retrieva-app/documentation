@@ -72,11 +72,15 @@ analysis).
 slice, group-consolidated view, export respects scope, fan-out trigger. Verified: concentration selector
 live; register slice + fan-out proven by backend L2 + `next build`.
 
-**Deferred — AC-5 full i18n (tracked separately, NOT part of the group capability):** the Register +
-Concentration pages predate the i18n pass (hardcoded English). Internationalising whole pages for EN/FR
-parity + a dedicated axe pass is a page-level task outside this story's scope; the selector itself carries
-`aria-label`s and is keyboard-operable. (Live register render for the test org is also gated by a
-feature-flag route redirect in `proxy.ts` — orthogonal.)
+**Increment 4 — full i18n (done, live-verified):** the Register + Concentration pages (+ the shared
+`EntityScopeSelect` and the graph legend) are now fully internationalised — new
+`register` / `concentration` / `entityScope` i18n namespaces (EN **and** FR at strict parity, proper
+plurals). **Live-verified:** the Concentration page renders entirely in French (title, description, all
+KPIs + hints, sections, empty states, nth-party table, dialog, toasts, and the `Groupe (consolidé)`
+selector). `next build` passes. AC-5 met for both pages. (The RT.02.01 *data-column* headers in the
+register table stay as technical field names — they are regulatory schema identifiers, not UI copy. Live
+register render for the test org remains gated by a feature-flag route redirect in `proxy.ts` —
+orthogonal; verified via build + types + the i18n'd Concentration page sharing the same components.)
 
 ## Dependencies
 
