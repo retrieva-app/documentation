@@ -34,10 +34,13 @@ location du Mode A n'est pas un chemin de code particulier.
 
 ## Mode A — SaaS géré (exploité par Retrieva)
 
-Retrieva exécute l'artefact comme un service hébergé dans une région UE ; le client bénéficie d'un
-embarquement zéro-ops. La cible gérée de référence aujourd'hui est **Vercel** (frontend) + **Fly.io**
-(backend) + **Neon** (PostgreSQL) — la même image, en régions UE — c'est ainsi que tourne la démo en
-direct.
+Retrieva exécute l'artefact comme un service hébergé dans l'UE ; le client bénéficie d'un embarquement
+zéro-ops. La cible gérée de référence est **Vercel** (frontend) + le **VPS prod shared-infra** (une
+machine Contabo à Nuremberg/UE) pour le **backend, le crew et le worker**, avec **Postgres 17 / Qdrant /
+Redis mutualisés sur le VPS**. Le trafic public atteint le backend via `internet → Cloudflare Tunnel →
+Traefik → conteneur` (API `api.retrieva.devandre.sbs`, auth JWT applicative, CORS vers l'origine Vercel) ;
+la couche de données privée est accessible uniquement par Tailscale. (Infra planifiée — voir
+shared-infra `docs/production.md`.)
 
 :::warning Portée honnête — l'enveloppe commerciale est reportée
 La *capacité technique* d'exploiter Retrieva en service géré existe dès aujourd'hui. L'**enveloppe SaaS

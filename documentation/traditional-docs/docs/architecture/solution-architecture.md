@@ -49,7 +49,7 @@ backend uses its own JWT auth). [Full-resolution SVG →](/img/architecture/retr
 <summary>Text version</summary>
 
 ```
- edge router (retrieva.online — Vercel frontend; backend on Fly.io)
+ edge: Vercel (frontend) · Cloudflare Tunnel → Contabo VPS (backend, api.retrieva.devandre.sbs)
    │  /api,/socket.io → backend   │  / → frontend
    ▼                              ▼
  retrieva-backend (Express 5, :3007)        retrieva-frontend (Next.js 16, :3000)
@@ -71,8 +71,10 @@ Two paths, the **same env-agnostic image** (config injected at runtime, never ba
 - **Self-host / reference** — the whole stack (frontend, backend, Postgres, Qdrant, Redis) comes up
   with a **single `docker-compose up`**. This is the reproducible reference path used for local dev
   and self-hosting.
-- **Managed** — frontend on **Vercel**, backend on **Fly.io**, Postgres on **Neon**. **CI builds+proves**
-  the images (pushed to GHCR, cosign + SBOM); the managed target consumes those images.
+- **Managed** — frontend on **Vercel**; backend, crew & worker on the **shared-infra prod VPS**
+  (Contabo) behind a **Cloudflare Tunnel** (API `api.retrieva.devandre.sbs`, app-JWT auth, CORS'd to the
+  Vercel origin); **Postgres 17 / Qdrant / Redis shared on the VPS** (Tailscale-private). **CI builds+proves**
+  the images (pushed to GHCR, cosign + SBOM); the VPS pulls + deploys them via Ansible over Tailscale.
 
 Secrets are injected from the environment / the platform's secret store — never in the image.
 
@@ -80,10 +82,10 @@ Secrets are injected from the environment / the platform's secret store — neve
 
 | NFR | Target | How met / measured |
 |---|---|---|
-| Availability | prod backend+frontend horizontally scalable; managed Postgres + Redis | managed-platform health checks; datastore HA from the managed providers (Neon) |
+| Availability | Vercel frontend; VPS backend scales via Traefik-balanced replicas; shared Postgres/Redis on the box | health checks; single-box prod today (true HA = a later 2nd-node + Cloudflare LB project — see production.md) |
 | Latency | RAG answer p95 reasonable for interactive Q&A | Langfuse trace timings; streaming responses |
-| Scale / capacity | stateless frontend/backend scale out; datastore sized by the managed provider | Neon/Fly autoscaling; see [database-capacity](../deployment/database-capacity) |
-| Durability / RPO | app data on managed Postgres (Neon); vectors in Qdrant | managed-provider backups + point-in-time recovery |
+| Scale / capacity | stateless frontend/backend scale out; shared datastores sized on the VPS (pgbouncer past ~6 tenants) | Traefik replica balancing; bigger Contabo tier; see [database-capacity](../deployment/database-capacity) |
+| Durability / RPO | app data in shared Postgres 17; vectors in Qdrant (both on the VPS) | nightly age-encrypted `pg_dumpall` + Qdrant snapshot → R2 (3-2-1), monthly restore-drill |
 | Security | JWT auth, RBAC+tenant isolation, PII stays EU-resident, secrets from the env/secret store | §6 threat model + [security/](../security/overview) |
 | AI governance | generation/embeddings via LiteLLM only; EU residency; vision cost-gated | egress netpol + [llm-model-selection](./llm-model-selection); prod vision-spend watch |
 | Observability | app traces + RED metrics + cost | Langfuse (dedicated project) + Prometheus/Grafana |
@@ -112,7 +114,7 @@ Secrets are injected from the environment / the platform's secret store — neve
 | [semantic-chunking](./semantic-chunking) | semantic chunking for retrieval quality | Accepted | SA |
 | [multimodal-ingestion](./multimodal-ingestion) | Docling/VLM figure captioning, cost-gated (RTV-14) | Accepted | SA |
 | [prompt-management](./prompt-management) | Langfuse label-routed prompts, Git fallback | Accepted | SA |
-| deployment | one env-agnostic image → self-host via `docker-compose`, managed via Vercel + Fly.io + Neon | Accepted | DO/SA |
+| deployment | one env-agnostic image → self-host via `docker-compose`, or managed = Vercel (frontend) + the shared-infra Contabo VPS behind a Cloudflare Tunnel (backend/crew/worker + shared Postgres/Qdrant/Redis) | Accepted | DO/SA |
 | identity | Retrieva ships its **own JWT auth** (no external IdP dependency) | Accepted | SA/SEC |
 | ADR-AGENT-01 ([agentic-assessment-orchestrator](./agentic-assessment-orchestrator) §8) | deterministic LangGraph supervisor + a **CrewAI crew over A2A**, human-gated (Path A — amends RTV-76, keeps determinism) — RTV-77 | Accepted | SA/TL |
 | ADR-AGENT-02 ([agentic-assessment-orchestrator](./agentic-assessment-orchestrator) §8) | A2A libs: **`crewai[a2a]`/`a2a-sdk`** (crew server) + **`@a2a-js/sdk`** (supervisor client), Spec v1.0 — RTV-79 | Accepted | SA/TL |
@@ -121,9 +123,10 @@ Secrets are injected from the environment / the platform's secret store — neve
 ## 8. Risks / trade-offs
 - **Backend + frontend released together** keeps the two images version-consistent; the cost is no
   independent frontend-only release.
-- **Managed datastores (Neon/Fly)** trade some control for operational simplicity and provider-run HA.
-- The **env-agnostic image** keeps the self-host (`docker-compose`) and managed (Vercel/Fly/Neon)
-  paths running the exact same artifact — no config baked in.
+- **Self-managed datastores on the VPS** (shared Postgres/Qdrant/Redis) trade provider-run HA for
+  sovereignty + cost; the 3-2-1 backup drill is the durability answer, and HA is a later 2nd-node project.
+- The **env-agnostic image** keeps the self-host (`docker-compose`) and managed (Vercel frontend +
+  Contabo VPS backend) paths running the exact same artifact — no config baked in.
 
 ## 9. Evolution roadmap
 Authz redesign (RTV-51→56) → datastore HA. See the Retrieva board (#2).

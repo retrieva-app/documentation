@@ -217,7 +217,7 @@ applies halt-on-doubt and suspends at the human maker/checker gate before any au
   └─ retrieva-assessment-crew  (Python; A2A seam internal-only, no public ingress)
        ▲ A2A over a private network, reachable only by the backend (backend ⇄ crew only)
 Delivery: CI builds the backend + crew images to GHCR; run the stack via docker-compose (self-host)
-or the managed target (Vercel frontend · Fly.io backend/crew · Neon Postgres).
+or the managed target (Vercel frontend · Contabo VPS backend/crew behind a Cloudflare Tunnel · shared Postgres/Qdrant/Redis on the VPS).
 ```
 
 ---
@@ -289,8 +289,8 @@ The committed OpenAPI (`retrieva-backend/openapi/`) gains these paths.
   bounded by BullMQ on the backend (N5).
 - **Failure modes / rollback:** crew down or low-confidence → run **halts** `blocked`, surfaces to a
   human (F6), **no auto-advance**. A2A call retried idempotently (§5.1) before halting.
-- **Backup/DR:** run state in Postgres (managed backups + PITR, e.g. Neon); RTO < 5 min via checkpoint
-  resume (N3/N4).
+- **Backup/DR:** run state in the shared Postgres on the VPS (nightly age-encrypted `pg_dumpall` → R2,
+  3-2-1 + monthly restore-drill); RTO < 5 min via checkpoint resume (N3/N4).
 - **QA gate:** before promoting to prod, an adversarial **QA pass against the live dev deployment** is
   mandatory — green CI is not sufficient.
 

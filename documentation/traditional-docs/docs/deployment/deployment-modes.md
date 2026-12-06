@@ -31,9 +31,12 @@ Multi-tenant isolation (entity / workspace data-layer scoping) is **identical in
 
 ## Mode A — Managed SaaS (Retrieva-operated)
 
-Retrieva runs the artifact as a hosted service in an EU region; the customer gets zero-ops onboarding.
-The reference managed target today is **Vercel** (frontend) + **Fly.io** (backend) + **Neon** (PostgreSQL)
-— the same image, EU regions — which is how the live demo runs.
+Retrieva runs the artifact as a hosted service in the EU; the customer gets zero-ops onboarding. The
+reference managed target is **Vercel** (frontend) + the **shared-infra prod VPS** (a Contabo box in
+EU/Nuremberg) for **backend, crew & worker**, with **Postgres 17 / Qdrant / Redis shared on the VPS**.
+Public traffic reaches the backend as `internet → Cloudflare Tunnel → Traefik → container` (API at
+`api.retrieva.devandre.sbs`, app-JWT auth, CORS'd to the Vercel origin); the private data layer is
+Tailscale-only. (Planned infra — see shared-infra `docs/production.md`.)
 
 :::warning Honest scope — the commercial wrapper is deferred
 The *technical capability* to operate Retrieva as a managed service exists today. The **commercial SaaS

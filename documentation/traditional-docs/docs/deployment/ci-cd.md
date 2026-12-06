@@ -9,8 +9,10 @@ The project uses GitHub Actions for continuous integration and continuous deploy
 :::warning Deployment model
 CI builds + signs the backend, frontend and assessment-crew images (cosign + SBOM) and pushes them to
 **GHCR**. Deployment is then one of two paths on the **same env-agnostic image**: the one-command
-**`docker-compose`** stack (self-host / reference) or the managed target — **Vercel** (frontend),
-**Fly.io** (backend/crew), **Neon** (PostgreSQL). There is **no SSH-to-server deploy**. See
+**`docker-compose`** stack (self-host / reference) or the managed target — **Vercel** (frontend) + the
+**shared-infra Contabo VPS** (backend/crew/worker behind a **Cloudflare Tunnel**; shared Postgres/Qdrant/
+Redis on the box). The VPS deploy is **Ansible over Tailscale** (git pull + `make prod-up`), not a public
+SSH-to-server flow. See
 [Product release and promotion](./product-release.md) for the current flow. The `cd.yml` /
 SSH-to-droplet flow described below is the **legacy DigitalOcean-era** pipeline, kept for historical
 reference.
@@ -232,7 +234,7 @@ Never commit plaintext `.env` files. Only `.enc` (encrypted) files belong in the
           └─────────┘    └─────────┘  └─────────┘
 ```
 
-*(Legacy single-host topology.)* Today the stack runs via **`docker-compose`** (self-host) or the managed target (Vercel + Fly.io + Neon).
+*(Legacy single-host topology.)* Today the stack runs via **`docker-compose`** (self-host) or the managed target = Vercel (frontend) + the shared-infra Contabo VPS behind a Cloudflare Tunnel (backend/crew/worker + shared Postgres/Qdrant/Redis).
 
 ### Nginx Reverse Proxy
 

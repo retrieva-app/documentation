@@ -5,7 +5,7 @@ sidebar_position: 8
 # Database capacity planning
 
 :::warning Legacy — MongoDB era
-Retrieva's primary datastore **migrated from MongoDB/Mongoose to PostgreSQL + Drizzle ORM** (RTV-45–49); prod runs managed PostgreSQL (e.g. Neon). This page sizes the **old MongoDB Atlas** setup and is kept as historical reference only; the methodology (per-entity footprint, scenarios, thresholds) still transfers, but the specific tiers/limits do **not** reflect the current PostgreSQL deployment. A PostgreSQL capacity plan supersedes it.
+Retrieva's primary datastore **migrated from MongoDB/Mongoose to PostgreSQL + Drizzle ORM** (RTV-45–49); prod runs the **shared Postgres 17 on the Contabo VPS** (self-managed, not Neon — see shared-infra `docs/production.md`; the first ceiling is Postgres `max_connections`, pgbouncer past ~6 tenants). This page sizes the **old MongoDB Atlas** setup and is kept as historical reference only; the methodology (per-entity footprint, scenarios, thresholds) still transfers, but the specific tiers/limits do **not** reflect the current PostgreSQL deployment. A PostgreSQL capacity plan supersedes it.
 :::
 
 Operational sizing of the (legacy) MongoDB Atlas cluster that formerly powered Retrieva — current state, per-entity footprint, scenarios, and upgrade thresholds.

@@ -21,8 +21,10 @@ image versions that are known to work together.
   immutable commit-SHA tag.
 - **Deployment** uses the **same env-agnostic images** on either path:
   - **Self-host / reference** — the whole stack comes up with a single `docker-compose up`.
-  - **Managed** — frontend on **Vercel**, backend on **Fly.io**, assessment crew on **Fly.io**,
-    PostgreSQL on **Neon**.
+  - **Managed** — frontend on **Vercel**; backend, assessment crew & worker on the **shared-infra prod
+    VPS** (Contabo) behind a **Cloudflare Tunnel** (API `api.retrieva.devandre.sbs`, app-JWT auth);
+    **Postgres 17 / Qdrant / Redis shared on the VPS** (Tailscale-private). Deploy = Ansible pulls the
+    GHCR images to the box over Tailscale (no SSH-to-server).
 
 Config is injected at runtime (environment variables / the platform's secret store), never baked into
 the image — so the same artifact runs in dev and in prod.

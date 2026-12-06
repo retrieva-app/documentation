@@ -143,7 +143,7 @@ All repositories extend `BaseRepository` (`repositories/BaseRepository.js`) whic
 
 **Deployment** — one env-agnostic image, two paths:
 - **Self-host / reference:** the whole stack via a single `docker-compose up` (frontend, backend, PostgreSQL, Qdrant, Redis).
-- **Managed:** frontend on **Vercel**, backend on **Fly.io**, PostgreSQL on **Neon**.
+- **Managed:** frontend on **Vercel**; backend, crew & worker on the **shared-infra prod VPS** (Contabo) behind a **Cloudflare Tunnel** (API at `api.retrieva.devandre.sbs`, app-JWT auth); **Postgres 17 / Qdrant / Redis shared on the VPS** (Tailscale-private) — *not* Fly.io/Neon.
 - **PostgreSQL** (Drizzle migrations on boot) · Qdrant (vector store) · Redis 7 (cache + BullMQ)
 - Object storage: S3-compatible (e.g. Cloudflare R2)
 - **LLM via the LiteLLM AI gateway** (routing, PII masking, budgets, EU governance) · embeddings on Ollama `bge-m3` or a cloud embedding model

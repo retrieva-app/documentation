@@ -11,7 +11,8 @@ The **authoritative run** is the repo's `docker-compose.yml` + the
 [README run section](https://github.com/andrelair-platform/retrieva#-run-the-whole-application-locally)
 (PostgreSQL + Redis + Qdrant + Ollama + backend + frontend, one command). This **one-command compose
 stack is the reference / self-host path**; the **managed deployment target** is **Vercel** (frontend) +
-**Fly.io** (backend) + **Neon** (PostgreSQL) — the same env-agnostic image. Some detailed snippets
+the **shared-infra Contabo VPS** (backend/crew/worker behind a Cloudflare Tunnel; shared Postgres/Qdrant/
+Redis on the box) — the same env-agnostic image. Some detailed snippets
 further down still show the **pre-migration** stack (MongoDB / Azure / DigitalOcean) and are kept only
 as legacy illustration — prefer the repo's compose + the [Environment Variables](./environment-variables) reference.
 :::
@@ -64,7 +65,7 @@ as legacy illustration — prefer the repo's compose + the [Environment Variable
 │           │  1G limit  │ │256MB AOF│ │(Drizzle ORM)│                     │
 │           └────────────┘ └────────┘ └────────────┘                      │
 │                                                                          │
-│   Managed prod: PostgreSQL on Neon · not MongoDB Atlas                   │
+│   Managed prod: PostgreSQL 17 shared on the Contabo VPS · not Neon/Atlas │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
