@@ -91,17 +91,20 @@ Secrets are injected from the environment / the platform's secret store — neve
 | Observability | app traces + RED metrics + cost | Langfuse (dedicated project) + Prometheus/Grafana |
 | Compliance | DORA register integrity; GDPR residency; RGAA accessibility | [dora-tprm-domain-model](./dora-tprm-domain-model) |
 
-## 6. Threat model (STRIDE-lite → mitigation)
+## 6. Threat model (STRIDE → mitigation — summary)
 
-| Threat | Vector | Mitigation |
-|---|---|---|
-| **Spoofing** | stolen token / weak auth | JWT access+refresh, rotation ([jwt-secret-rotation](../security/jwt-secret-rotation)); short-lived access tokens |
-| **Tampering** | cross-tenant data access | tenant-scoped queries + per-tenant Qdrant collection ([multi-tenancy](./multi-tenancy), [authorization-model](./authorization-model)) |
-| **Repudiation** | no audit trail | app audit logging + Langfuse trace per request (user/session tagged) |
-| **Information disclosure** | PII → external LLM; secret leak | default-deny egress → LiteLLM only (EU/governed); Presidio masking at the gateway; secrets via ESO→Vault, never logged/committed |
-| **DoS** | unbounded ingest / LLM spend | ingress body-size + timeouts; vision captioning gated (ingest-only, per-doc cap) + a prod spend alert |
-| **Elevation of privilege** | RBAC bypass | hierarchical RBAC + domain roles + SoD (authorization-model; RTV-51→56) |
-| **Prompt injection / jailbreak** | malicious doc/query | LLM guardrails ([llm-guardrails](../security/llm-guardrails)); gateway red-team gate |
+> The **full** threat model — assets, actors, trust boundaries, per-boundary STRIDE and the testable
+> **security acceptance criteria** — is [security/threat-model](../security/threat-model). Summary:
+
+| Threat | Representative mitigation (see the full model for all) |
+|---|---|
+| **Spoofing** | hybrid auth (short access JWT + revocable rotating refresh with reuse-detection), algorithm-pinned; HttpOnly+SameSite cookies + strict CSP; per-IP login limit + account lockout + optional TOTP MFA |
+| **Tampering** | parameterised queries (no SQLi); org/entity scope ANDed into every query (cross-org **and** cross-branch isolation, live-proven); append-only audit log |
+| **Repudiation** | append-only `audit_log` + decision `action_audit` with HUMAN/SERVICE attribution; Langfuse trace per LLM call (user/session/org-tagged) |
+| **Information disclosure** | deny-by-default egress → LiteLLM gateway only (EU/governed); SSRF allow-list + DNS-pin; secrets from SOPS+age, never logged; non-superuser DB role |
+| **DoS** | per-user **and** per-org rate limits, body/upload caps, outbound timeouts + circuit breaker, jittered retries + DLQ; LLM cost contained (per-org limit now, per-tenant gateway budgets designed) |
+| **Elevation of privilege** | capability-gated `can()` + SoD; `ENTITY_ISOLATION_MODE` boot guard (prod won't start unless `enforce`) |
+| **Prompt injection / agentic abuse** | input guardrails (injection + moderation pre-checks); **HITL** — AI drafts, a human signs any regulatory decision; webhook/create idempotency |
 
 ## 7. ADR decision log (the *why*)
 

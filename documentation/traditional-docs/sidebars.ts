@@ -74,6 +74,7 @@ const sidebars: SidebarsConfig = {
       collapsed: true,
       items: [
         'security/overview',
+        'security/threat-model',
         'security/authentication',
         'security/authorization',
         'security/llm-guardrails',
