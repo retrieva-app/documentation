@@ -44,8 +44,9 @@ Authentication (who) is not authorization (what) — a logged-in user is **not**
   the entities their `role_assignments` grant (`inArray(grantedBranches)`).
 - **Machine identity:** the service principal is **never** promoted to `req.user`; it carries only the
   scope its Authentik client was granted, and is SoD-barred from approvals.
-- **Capability-by-default-off:** the software-evaluation module is **disabled unless explicitly
-  enabled** (§5) — the least capability is a feature that isn't on.
+- **Capability-removed, not just off:** the out-of-scope software-evaluation module was **deleted**
+  (§5), and its `evaluation` resource + the `service_evaluator` M2M role were removed from the
+  capability map (v1.7.0) — the least capability is one that no longer exists in the policy.
 - **Network:** deny-by-default egress — the app reaches only the LiteLLM gateway + its own datastores;
   the private data layer is Tailscale-only with **0 inbound public ports** (prod).
 
@@ -69,7 +70,10 @@ Authentication (who) is not authorization (what) — a logged-in user is **not**
   OFF, because sourcing/evaluation is **out of scope** (DORA Art 28–30 is third-party **risk**, not
   procurement). It has now been **DELETED** — backend module/service/repo/schema, the gate + limiter,
   the openapi mount, the frontend feature + pages + flag, and a DROP migration (0047). ADR-0002 is
-  **superseded**. Nothing to enable; the capability no longer exists.
+  **superseded**. Nothing to enable; the capability no longer exists. The authorization policy was
+  cleaned up to match (capability map v1.7.0): the dead `evaluation` resource was dropped from every
+  role and the now-empty `service_evaluator` M2M role was removed — only the `service_evaluator` DB
+  enum value is retained (dropping a Postgres enum value is destructive and is now inert).
 - The **M2M service-principal mechanism** (`requirePrincipal`/`optionalPrincipal`, Authentik OIDC,
   ADR-0004) is **kept** — it's a sound, general capability (staff OR machine; a SERVICE identity is never
   promoted to `req.user`; SoD-barred from approvals) and it **backs the in-scope reportability routes**.
