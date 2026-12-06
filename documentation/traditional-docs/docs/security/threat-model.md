@@ -28,7 +28,8 @@ host/platform (Contabo VPS, Cloudflare Tunnel/Access, Tailscale) is covered by
 | Actor | Trust | Reaches |
 |---|---|---|
 | Anonymous internet | untrusted | public marketing, login/register, token-gated vendor forms (`/q`, `/v`) |
-| **Authenticated user** (roles: `org_admin` · `analyst` · `viewer` · domain roles `risk_officer`/`legal`/`compliance`) | tenant-scoped | their org's data, gated by capability + entity/workspace scope |
+| **Authenticated user** (capability-map roles: admins `group_admin`·`entity_admin`; makers `analyst`·`procurement`; checkers `ict_risk_officer`·`legal`·`security_officer`·`dpo`·`business_owner`; group oversight `group_risk`·`group_compliance`; read-only `auditor`·`viewer`) | tenant-scoped | their org's data, gated by capability + entity/workspace scope |
+| **Platform admin** (`platform_admin`) | SaaS operator, allow-all | short-circuits `can()` to allow-all across tenants — the app-level superuser (distinct from the infra *Platform operator* below) |
 | **Vendor** (token holder) | single-purpose | one questionnaire / evidence upload via an opaque expiring token — no account |
 | **M2M service principal** (ADR-0004) — *kept, dormant* | scoped machine | OIDC `requirePrincipal` mechanism (staff OR machine; never promoted to `req.user`; SoD-barred from approvals), **backing the in-scope reportability routes**. Its former consumer (**software-evaluation**) was **removed** (out of core DORA scope) — the `evaluation` resource + the `service_evaluator` role are gone from the capability map (v1.7.0), leaving no evaluation-specific grant. No SERVICE identity is provisioned → **no active SERVICE actor in the default product**. See [identity-and-access §5](../security/identity-and-access) |
 | **Platform operator** | privileged, Tailscale-only | the VPS, DB (`5432`), dashboards — never internet-reachable |
