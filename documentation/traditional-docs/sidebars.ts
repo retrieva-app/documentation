@@ -75,6 +75,7 @@ const sidebars: SidebarsConfig = {
       items: [
         'security/overview',
         'security/threat-model',
+        'security/identity-and-access',
         'security/authentication',
         'security/authorization',
         'security/llm-guardrails',

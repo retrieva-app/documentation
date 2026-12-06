@@ -30,7 +30,7 @@ host/platform (Contabo VPS, Cloudflare Tunnel/Access, Tailscale) is covered by
 | Anonymous internet | untrusted | public marketing, login/register, token-gated vendor forms (`/q`, `/v`) |
 | **Authenticated user** (roles: `org_admin` · `analyst` · `viewer` · domain roles `risk_officer`/`legal`/`compliance`) | tenant-scoped | their org's data, gated by capability + entity/workspace scope |
 | **Vendor** (token holder) | single-purpose | one questionnaire / evidence upload via an opaque expiring token — no account |
-| **M2M service principal** (the IS evaluator, ADR-0004) | scoped machine | software-evaluation APIs as a SERVICE actor (never selects/approves — SoD) |
+| **M2M service principal** (ADR-0004) — *built but dormant* | scoped machine | OIDC `requirePrincipal` mechanism (staff OR machine; never promoted to `req.user`; SoD-barred from approvals). Its main feature (**software-evaluation**) is **OFF by default / out of core DORA scope** (`EVALUATIONS_PROCUREMENT_ENABLED`); the one SERVICE identity is a dev dogfood → **no active SERVICE actor in the default product**. See [identity-and-access §5](../security/identity-and-access) |
 | **Platform operator** | privileged, Tailscale-only | the VPS, DB (`5432`), dashboards — never internet-reachable |
 | **External downstreams** | semi-trusted, isolated | LiteLLM gateway, CrewAI (A2A), doc-conversion, Stripe, Resend, object store |
 | **Attacker** | hostile | anything exposed |
