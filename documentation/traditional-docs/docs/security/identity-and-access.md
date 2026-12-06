@@ -12,7 +12,7 @@ A professional choice is per-actor, not one hammer. Retrieva uses **three** mech
 | Actor | Mechanism | Why it's appropriate |
 |---|---|---|
 | **Human app users** | **Hybrid JWT** — short (15m) **stateless access** + **stateful, revocable refresh** (hashed + stored), optional **TOTP MFA** | stateless access = cheap per-request (no session store hit); the stateful refresh closes the "you can't revoke a JWT" gap → logout/password-change/theft **do** revoke. Verify does a **fresh DB lookup**, so a disabled user is rejected instantly. No external-IdP dependency (the product ships self-contained). |
-| **Machines (M2M)** | **Authentik OIDC service principal** (`requirePrincipal`, ADR-0004) | client-credentials is the right M2M shape; a machine identity is **never promoted to `req.user`** (can't reach staff-only code) and is recorded as `actor_type = SERVICE`. See the review in §5 — its main consumer (software-evaluation) is **OFF by default**. |
+| **Machines (M2M)** | **Authentik OIDC service principal** (`requirePrincipal`, ADR-0004) | client-credentials is the right M2M shape; a machine identity is **never promoted to `req.user`** (can't reach staff-only code) and is recorded as `actor_type = SERVICE`. See §5 — its former consumer (software-evaluation) was **removed**; the mechanism is kept for the in-scope reportability routes. |
 | **Vendors / public forms** (`/q`, `/v`) | **opaque, single-purpose, expiring tokens** (not JWT) | a vendor needs to fill one questionnaire, not an account/session — a scoped capability token is the least identity that works. |
 
 **Decision:** short-lived + revocable + MFA-capable for humans, OIDC for machines, capability tokens for
@@ -63,25 +63,24 @@ Authentication (who) is not authorization (what) — a logged-in user is **not**
 
 ## 5. Review — the M2M service principal (ADR-0004) & software evaluation
 
-**Finding (2026-12-06): "we are not doing software evaluation" is correct for the shipped product.**
+**Finding (2026-12-06): "we are not doing software evaluation" — now true by construction (removed).**
 
-- The **software-evaluation / vendor-onboarding (procurement) module** (ADR-0002) exists in code but is
-  **gated OFF by default** — `evaluationsProcurementGate` returns `403` unless
-  `EVALUATIONS_PROCUREMENT_ENABLED=true`, because sourcing/evaluation is **out of scope** for the core
-  product (DORA Art 28–30 is third-party **risk**, not procurement). It's parked + reversible, not live.
-- The **M2M service-principal mechanism** (`requirePrincipal`/`optionalPrincipal`, Authentik OIDC) is a
-  sound, general capability (staff OR machine; a SERVICE identity is never promoted to `req.user`; SoD
-  bars it from approvals). It is *also* mounted on the **reportability** routes — but in the default
-  deployment those are exercised by **staff (human) principals**, and the only SERVICE identity built
-  (`retrieva-is-evaluator`) is a **dev dogfood**, not a provisioned production identity.
-- **Net:** in the default product there is effectively **no active SERVICE actor**, and **no
-  software-evaluation process runs**. The mechanism is kept (for reportability M2M + if evaluation is
-  ever re-scoped in), but it is dormant.
+- The **software-evaluation / vendor-onboarding (procurement) module** (ADR-0002) was shipped-but-gated-
+  OFF, because sourcing/evaluation is **out of scope** (DORA Art 28–30 is third-party **risk**, not
+  procurement). It has now been **DELETED** — backend module/service/repo/schema, the gate + limiter,
+  the openapi mount, the frontend feature + pages + flag, and a DROP migration (0047). ADR-0002 is
+  **superseded**. Nothing to enable; the capability no longer exists.
+- The **M2M service-principal mechanism** (`requirePrincipal`/`optionalPrincipal`, Authentik OIDC,
+  ADR-0004) is **kept** — it's a sound, general capability (staff OR machine; a SERVICE identity is never
+  promoted to `req.user`; SoD-barred from approvals) and it **backs the in-scope reportability routes**.
+  In the default deployment those are exercised by **staff (human) principals**; no SERVICE identity is
+  provisioned (the former `retrieva-is-evaluator` dogfood + its seed were removed with the module).
+- **Net:** in the default product there is **no software-evaluation feature and no active SERVICE actor**.
+  The M2M mechanism remains for reportability (and future governed M2M), dormant.
 
-**Fix applied:** the [threat model](./threat-model) actor list is corrected to describe the M2M principal
-as a *built-but-dormant mechanism whose feature is off by default*, rather than an active actor running
-software-evaluation APIs. No code change — the module is correctly scoped-out; this is a documentation-
-accuracy correction (do not "enable" or delete the parked module; ADR-0002 keeps it reversible).
+**Fix applied:** the evaluations module was removed from the codebase (not just gated); the
+[threat model](./threat-model) actor list describes the M2M principal as a *kept-but-dormant mechanism
+backing reportability*. Re-open ADR-0002 if sourcing is ever brought back into scope.
 
 ## 6. Acceptance criteria (identity & access)
 
@@ -91,7 +90,7 @@ accuracy correction (do not "enable" or delete the parked module; ADR-0002 keeps
 4. Tokens: HttpOnly-cookie only (no body/localStorage) unless opt-in; algorithm pinned; refresh rotates with reuse-detection; MFA secret encrypted.
 5. App DB role is non-superuser; `password`/`mfaSecret` never returned; secrets never logged/committed.
 6. A SERVICE principal is never promoted to `req.user` and never selects/approves (SoD).
-7. Out-of-scope capabilities (e.g. software-evaluation) stay OFF by default and require an explicit flag.
+7. Out-of-scope capabilities are not shipped (e.g. software-evaluation was removed, not just gated); a SERVICE principal is never provisioned unless a governed M2M use exists.
 
 ## Related
 - [Threat model](./threat-model) · [Authentication](./authentication) · [Authorization](./authorization) · [Data protection](./data-protection)

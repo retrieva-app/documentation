@@ -390,7 +390,8 @@ Route-level limiters applied on top of the global budget. All are keyed by **use
 | `ragQueryLimiter` | `POST /rag/query` | 100 (auth) / 20 (anon) | 1 hour |
 | `ragStreamLimiter` | `POST /rag/stream` | 50 (auth) / 10 (anon) | 1 hour |
 | `ragBurstLimiter` | `POST /rag/*` | 5 | 10 seconds |
-| `evaluationLimiter` | `POST /ragas/evaluate` | 10 | 1 hour |
+| `ragOrgLimiter` | AI endpoints (per-organization) | 300/org | 1 hour |
+| `uploadLimiter` | file-upload routes | 6 | 1 minute |
 | `notificationCountLimiter` | `GET /notifications/count` | 120 | 1 hour |
 
 #### `notificationCountLimiter`
