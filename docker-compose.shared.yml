@@ -29,6 +29,8 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=development
+      # surface in-app billing (plan picker + trial banner) when Stripe is configured
+      - BILLING_ENABLED=${BILLING_ENABLED:-false}
     labels:
       - traefik.enable=true
       - "traefik.http.routers.retrieva.rule=Host(`retrieva.localhost`)"
@@ -109,6 +111,12 @@ services:
       - ENCRYPTION_KEY=0000000000000000000000000000000000000000000000000000000000abcdef
       - FRONTEND_URL=http://retrieva.localhost
       - ALLOWED_ORIGINS=http://retrieva.localhost,http://localhost:3000
+      # Stripe billing (self-serve checkout) — values live in ../shared-infra/.env (gitignored)
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY:-}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET:-}
+      - STRIPE_PRICE_STARTER=${STRIPE_PRICE_STARTER:-}
+      - STRIPE_PRICE_GROWTH=${STRIPE_PRICE_GROWTH:-}
+      - STRIPE_PRICE_SCALE=${STRIPE_PRICE_SCALE:-}
     labels:
       - traefik.enable=true
       - "traefik.http.routers.retrieva-api.rule=Host(`api.retrieva.localhost`)"
