@@ -88,7 +88,12 @@ services:
       - LANGFUSE_TRACING_ENVIRONMENT=local
       - LANGFUSE_PROMPT_LABEL=latest        # dev tire le label `latest` ; prod relabelliserait `production`
       # services cloud directs (depuis ../shared-infra/.env via --env-file)
+      # emailService.ts (in-process Resend fallback) reads RESEND_FROM_EMAIL / RESEND_REPLY_TO —
+      # NOT EMAIL_FROM. Without RESEND_FROM_EMAIL it defaults to the unverified retrieva.kanmegne.com
+      # domain → every send is rejected by Resend. Pass the verified sender from shared-infra/.env.
       - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - RESEND_FROM_EMAIL=${RESEND_FROM_EMAIL:-}
+      - RESEND_REPLY_TO=${RESEND_REPLY_TO:-}
       - EMAIL_FROM=${EMAIL_FROM:-noreply@devandre.sbs}
       - R2_ACCOUNT_ID=${R2_ACCOUNT_ID:-}
       - R2_ACCESS_KEY_ID=${R2_ACCESS_KEY_ID:-}
