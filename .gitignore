@@ -3,6 +3,10 @@
 claudekey.md
 *.enc
 
+# CD-written image tags for the PROD tier (RETRIEVA_BACKEND_TAG / RETRIEVA_CREW_TAG).
+# Lives on the box only; written by the deploy pipeline (docker-compose.prod.yml).
+.env.retrieva.tags
+
 # OS
 .DS_Store
 .playwright-mcp/
