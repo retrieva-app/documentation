@@ -51,6 +51,10 @@ services:
       - NODE_ENV=development
       - DOCKER_ENV=true
       - PORT=3007
+      # Local dev = no rate limiting (frictionless testing). PROD (workloads/retrieva) leaves these
+      # UNSET → limits active. Same image; behaviour is config, not a dev-vs-main code fork.
+      - RATE_LIMIT_DISABLED=true
+      - AUTH_RATE_LIMIT_DISABLED=true
       # data-engines partagés (mêmes noms de service que la base ; creds = l'init shared-infra)
       - DATABASE_URL=postgres://retrieva:retrieva@postgres:5432/retrieva
       - REDIS_URL=redis://redis:6379
