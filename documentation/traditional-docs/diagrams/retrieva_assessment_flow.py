@@ -67,7 +67,7 @@ with Diagram(
     "Retrieva — How an assessment flows  ·  agentic · human-gated",
     filename=str(OUT / "retrieva-assessment-flow"),
     outformat=["png", "svg"],
-    direction="TB",
+    direction="LR",  # left→right: the 4 phases flow horizontally (wide, short) instead of tall
     show=False,
     graph_attr=GRAPH,
     node_attr=NODE,
