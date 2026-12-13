@@ -35,10 +35,11 @@
 
 ## What's in this repo
 
-This repository is **documentation only** — no application code lives here (that's in
-[`retrieva`](https://github.com/retrieva-app/retrieva),
+This directory holds **all of Retrieva's documentation** — no application code (that's in the sibling
+repos [`retrieva`](https://github.com/retrieva-app/retrieva),
 [`retrieva-backend`](https://github.com/retrieva-app/retrieva-backend) and
-[`retrieva-assessment-crew`](https://github.com/retrieva-app/retrieva-assessment-crew)). It holds
+[`retrieva-assessment-crew`](https://github.com/retrieva-app/retrieva-assessment-crew); the repo root
+also carries the full-stack `docker-compose.yml` — see the [root README](../README.md)). It holds
 three distinct surfaces:
 
 | Directory | What it is | Audience |
@@ -91,7 +92,7 @@ therefore the deploy), so always build before pushing.
 ### Deployment
 
 **Automatic.** GitHub Pages is served via a GitHub Actions workflow
-([`.github/workflows/docs.yml`](.github/workflows/docs.yml), *Deploy Docs*). On every push to `main`
+([`.github/workflows/docs.yml`](../.github/workflows/docs.yml), *Deploy Docs*, at the repo root). On every push to `main`
 that touches the docs, it builds `traditional-docs` (Node 20) and publishes the artifact to Pages.
 No manual step, no `gh-pages` branch.
 
@@ -163,7 +164,8 @@ sprint of the build. They're the authored product history; they don't deploy any
 ## Repository structure
 
 ```
-documentation/
+documentation/                 # this directory
+├── README.md                  # you are here
 ├── traditional-docs/          # the published Docusaurus site (deploys to GitHub Pages)
 │   ├── docs/                   #   technical docs + API reference
 │   ├── user-guide/            #   the end-user Playbook (second docs instance, /guide)
@@ -175,8 +177,9 @@ documentation/
 │   ├── sidebars-guide.ts      #   User Guide sidebar
 │   └── docusaurus.config.ts   #   site config (both docs instances, i18n, navbar, footer)
 ├── openwiki/                  # agent knowledge base (OKF v0.2)
-├── bmad/stories/             # BMAD sprint stories
-└── .github/workflows/docs.yml # Deploy Docs → GitHub Pages (on push to main)
+└── bmad/stories/             # BMAD sprint stories
+
+# (the Deploy Docs workflow lives one level up, at the repo root: ../.github/workflows/docs.yml)
 ```
 
 ## Conventions
