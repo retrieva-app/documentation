@@ -126,6 +126,10 @@ const config: Config = {
           title: 'Documentation',
           items: [
             {
+              label: 'User Guide (Playbook)',
+              to: '/guide',
+            },
+            {
               label: 'Getting Started',
               to: '/getting-started',
             },

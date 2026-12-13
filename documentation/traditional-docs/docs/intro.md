@@ -13,6 +13,13 @@ It covers the DORA third-party lifecycle end to end — building the register of
 assessing providers against the regulation, surfacing concentration and nth-party risk, tracking
 remediation, and exporting the EBA templates.
 
+:::tip Using the app, not building it? → Read the Playbook
+These pages are the **technical** documentation. If you *use* Retrieva day to day — or you run the
+organisation on it — start with the **[User & Organisation Playbook](/guide)**: a plain-language,
+task-oriented guide to onboarding vendors, running assessments, approvals, governance and the DORA
+outputs, role by role.
+:::
+
 ## Wherever you are in the DORA lifecycle
 
 Retrieva meets three jobs-to-be-done, over the **same arrangement graph** — you bring the contracts and
