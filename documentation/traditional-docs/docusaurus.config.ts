@@ -57,6 +57,20 @@ const config: Config = {
     ],
   ],
 
+  plugins: [
+    // Second docs instance: the end-user & organisation Playbook, kept separate from the
+    // technical docs above. Served at /guide/ with its own sidebar + navbar entry.
+    [
+      '@docusaurus/plugin-content-docs',
+      {
+        id: 'guide',
+        path: 'user-guide',
+        routeBasePath: 'guide',
+        sidebarPath: './sidebars-guide.ts',
+      },
+    ],
+  ],
+
   themeConfig: {
     image: 'img/rag-social-card.jpg',
     colorMode: {
@@ -70,6 +84,13 @@ const config: Config = {
         src: 'img/logo.svg',
       },
       items: [
+        {
+          type: 'docSidebar',
+          docsPluginId: 'guide',
+          sidebarId: 'guideSidebar',
+          position: 'left',
+          label: 'User Guide',
+        },
         {
           type: 'docSidebar',
           sidebarId: 'docsSidebar',
